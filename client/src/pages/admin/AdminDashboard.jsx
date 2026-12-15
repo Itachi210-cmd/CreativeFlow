@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout.jsx';
 import Modal from '../../components/Modal.jsx';
-import TaskCard from '../../components/TaskCard.jsx';
+import StatusBadge from '../../components/StatusBadge.jsx';
 import { createTaskApi, getTasksApi } from '../../api/tasksApi.js';
 import { getUsersByRoleApi } from '../../api/usersApi.js';
+import { useToast } from '../../context/ToastContext.jsx';
 
 const STATUS_FILTERS = [
   { value: '', label: 'All statuses' },
@@ -20,6 +22,7 @@ const STATUS_FILTERS = [
 ];
 
 export default function AdminDashboard() {
+  const { showToast } = useToast();
   const [tasks, setTasks] = useState([]);
   const [smes, setSmes] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -94,8 +97,11 @@ export default function AdminDashboard() {
       setTasks((prev) => [created, ...prev]);
       setIsCreateOpen(false);
       setSuccessMsg(`Created task "${created.title}".`);
+      showToast(`Created task "${created.title}".`, 'success');
     } catch (err) {
-      setCreateError(err.response?.data?.message || 'Failed to create task.');
+      const msg = err.response?.data?.message || 'Failed to create task.';
+      setCreateError(msg);
+      showToast(msg, 'error');
     } finally {
       setCreating(false);
     }
@@ -243,10 +249,46 @@ export default function AdminDashboard() {
           )}
         </section>
       ) : (
-        <div className="cards-grid">
-          {filteredTasks.map((task) => (
-            <TaskCard key={task.id} task={task} detailBasePath="/admin/tasks" />
-          ))}
+        <div className="table-wrap">
+          <table className="responsive-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Status</th>
+                <th>Assigned SME</th>
+                <th>Assigned Designer</th>
+                <th>Assets</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTasks.map((task) => {
+                const taskId = task.id || task._id;
+                const refCount = task.references?.length || 0;
+                const creativeCount = task.creatives?.length || 0;
+                return (
+                  <tr key={taskId}>
+                    <td data-label="Task" style={{ fontWeight: 600 }}>
+                      {task.title}
+                    </td>
+                    <td data-label="Status">
+                      <StatusBadge status={task.status} />
+                    </td>
+                    <td data-label="SME">{task.assignedSME?.name || 'Unassigned'}</td>
+                    <td data-label="Designer">{task.assignedDesigner?.name || 'Not assigned'}</td>
+                    <td data-label="Assets">
+                      {refCount} refs{creativeCount > 0 ? ` · v${creativeCount}` : ''}
+                    </td>
+                    <td data-label="Action">
+                      <Link to={`/admin/tasks/${taskId}`} className="btn btn-secondary btn-sm">
+                        Open Task →
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 

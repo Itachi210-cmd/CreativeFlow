@@ -36,10 +36,17 @@ export function errorHandler(err, _req, res, _next) {
     statusCode = 401;
     code = 'TOKEN_EXPIRED';
     message = 'Authentication token has expired';
+  } else if (err.message === 'Not allowed by CORS') {
+    statusCode = 403;
+    code = 'CORS_FORBIDDEN';
   }
 
   if (statusCode >= 500 && env.nodeEnv !== 'test') {
-    console.error('[Server Error]', err);
+    if (env.nodeEnv === 'production') {
+      console.error(`[Server Error] ${statusCode} ${code}: ${message}`);
+    } else {
+      console.error('[Server Error]', err);
+    }
   }
 
   res.status(statusCode).json({

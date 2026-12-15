@@ -6,10 +6,12 @@ import { getDbStatus } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
+import { sanitizeNoSql } from './middleware/sanitize.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+app.set('trust proxy', 1);
 app.use(helmet());
 
 const allowedOrigins = env.clientUrl
@@ -31,6 +33,7 @@ app.use(
 );
 
 app.use(express.json({ limit: '1mb' }));
+app.use(sanitizeNoSql);
 
 app.get('/api/health', (_req, res) => {
   res.status(200).json({

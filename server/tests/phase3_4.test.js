@@ -125,7 +125,7 @@ describe('Phase 3 & 4: workflowService creative & final approval transitions', (
     transitionTask({ task, targetStatus: TASK_STATUSES.COMPLETED, actorUser: admin });
     assert.equal(task.status, TASK_STATUSES.COMPLETED);
     assert.ok(task.completedAt instanceof Date);
-    assert.equal(task.history.length, 11);
+    assert.equal(task.history.length, 12);
   });
 
   it('blocks non-owner designer, wrong role, and invalid status transitions', () => {

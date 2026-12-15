@@ -13,9 +13,14 @@ import {
   reviewReferencesApi,
 } from '../../api/tasksApi.js';
 import { getUsersByRoleApi } from '../../api/usersApi.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 
 export default function AdminTaskDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [task, setTask] = useState(null);
   const [designers, setDesigners] = useState([]);
@@ -37,7 +42,7 @@ export default function AdminTaskDetail() {
     try {
       const [taskData, designerList] = await Promise.all([
         getTaskByIdApi(id),
-        getUsersByRoleApi('DES'),
+        getUsersByRoleApi('DES').catch(() => []),
       ]);
       setTask(taskData);
       setDesigners(designerList);
@@ -60,9 +65,13 @@ export default function AdminTaskDetail() {
     try {
       const updated = await reviewReferencesApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      setSuccessMsg('References approved. You can now assign a Designer.');
+      const msg = 'References approved. You can now assign a Designer.';
+      setSuccessMsg(msg);
+      showToast(msg, 'success');
     } catch (err) {
-      setActionError(err.response?.data?.message || 'Failed to approve references.');
+      const msg = err.response?.data?.message || 'Failed to approve references.';
+      setActionError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -75,9 +84,13 @@ export default function AdminTaskDetail() {
     try {
       const updated = await adminReviewCreativeApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      setSuccessMsg('Final creative approved — task marked as Completed.');
+      const msg = 'Final creative approved — task marked as Completed.';
+      setSuccessMsg(msg);
+      showToast(msg, 'success');
     } catch (err) {
-      setActionError(err.response?.data?.message || 'Failed to approve creative.');
+      const msg = err.response?.data?.message || 'Failed to approve creative.';
+      setActionError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -109,13 +122,16 @@ export default function AdminTaskDetail() {
       setTask(updated);
       setRejectTarget(null);
       setRejectReason('');
-      setSuccessMsg(
+      const msg =
         rejectTarget === 'creative'
           ? 'Creative rejected and sent back to the Designer.'
-          : 'References rejected and sent back to the SME.'
-      );
+          : 'References rejected and sent back to the SME.';
+      setSuccessMsg(msg);
+      showToast(msg, 'info');
     } catch (err) {
-      setRejectFormError(err.response?.data?.message || 'Failed to submit rejection.');
+      const msg = err.response?.data?.message || 'Failed to submit rejection.';
+      setRejectFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -134,9 +150,13 @@ export default function AdminTaskDetail() {
     try {
       const updated = await assignDesignerApi(id, selectedDesigner);
       setTask(updated);
-      setSuccessMsg(`Assigned ${updated.assignedDesigner?.name} — task is now Design In Progress.`);
+      const msg = `Assigned ${updated.assignedDesigner?.name} — task is now Design In Progress.`;
+      setSuccessMsg(msg);
+      showToast(msg, 'success');
     } catch (err) {
-      setActionError(err.response?.data?.message || 'Failed to assign designer.');
+      const msg = err.response?.data?.message || 'Failed to assign designer.';
+      setActionError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -292,7 +312,7 @@ export default function AdminTaskDetail() {
             </div>
 
             <aside style={{ display: 'grid', gap: '24px' }}>
-              {task.status === 'REFERENCE_SUBMITTED' && (
+              {isAdmin && task.status === 'REFERENCE_SUBMITTED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
                     Review References
@@ -331,7 +351,7 @@ export default function AdminTaskDetail() {
                 </section>
               )}
 
-              {task.status === 'REFERENCE_APPROVED' && (
+              {isAdmin && task.status === 'REFERENCE_APPROVED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
                     Assign Designer
@@ -370,7 +390,7 @@ export default function AdminTaskDetail() {
                 </section>
               )}
 
-              {task.status === 'SME_APPROVED' && (
+              {isAdmin && task.status === 'SME_APPROVED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
                     Final Approval Review

@@ -20,6 +20,7 @@ export function validateEnv() {
   const missing = [];
   if (!env.mongoUri) missing.push('MONGO_URI');
   if (!env.jwtSecret) missing.push('JWT_SECRET');
+  if (!process.env.CLIENT_URL && env.nodeEnv === 'production') missing.push('CLIENT_URL');
 
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);

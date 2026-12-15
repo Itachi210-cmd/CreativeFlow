@@ -6,7 +6,7 @@ async function startServer() {
   validateEnv();
   await connectDB();
 
-  app.listen(env.port, () => {
+  app.listen(env.port, '0.0.0.0', () => {
     console.log(`CreativeFlow API listening on port ${env.port} (${env.nodeEnv})`);
   });
 }

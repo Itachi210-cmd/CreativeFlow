@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getRoleHomePath } from '../utils/rolePaths.js';
+import NotAuthorizedPage from '../pages/NotAuthorizedPage.jsx';
 
 export default function RoleRoute({ allowedRoles }) {
   const { user } = useAuth();
@@ -10,7 +10,7 @@ export default function RoleRoute({ allowedRoles }) {
   }
 
   if (!allowedRoles.includes(user.role)) {
-    return <Navigate to={getRoleHomePath(user.role)} replace />;
+    return <NotAuthorizedPage />;
   }
 
   return <Outlet />;

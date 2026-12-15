@@ -12,12 +12,17 @@ import {
   submitReferencesApi,
   updateReferencesApi,
 } from '../../api/tasksApi.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 
 const EMPTY_REF = { type: 'link', url: '', note: '' };
 const EDITABLE_STATUSES = new Set(['CREATED', 'REFERENCE_REJECTED']);
 
 export default function SmeTaskDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const isSme = user?.role === 'SME';
 
   const [task, setTask] = useState(null);
   const [references, setReferences] = useState([]);
@@ -110,8 +115,11 @@ export default function SmeTaskDetail() {
       setTask(updated);
       setReferences(updated.references.length > 0 ? updated.references : [{ ...EMPTY_REF }]);
       setSuccessMsg('References saved.');
+      showToast('References saved.', 'success');
     } catch (err) {
-      setFormError(err.response?.data?.message || 'Failed to save references.');
+      const msg = err.response?.data?.message || 'Failed to save references.';
+      setFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -136,8 +144,11 @@ export default function SmeTaskDetail() {
       setTask(submitted);
       setReferences(submitted.references);
       setSuccessMsg('References submitted to Admin for review.');
+      showToast('References submitted to Admin for review.', 'success');
     } catch (err) {
-      setFormError(err.response?.data?.message || 'Failed to submit references.');
+      const msg = err.response?.data?.message || 'Failed to submit references.';
+      setFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -150,9 +161,13 @@ export default function SmeTaskDetail() {
     try {
       const updated = await smeReviewCreativeApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      setSuccessMsg('Creative approved and forwarded to Admin for final review.');
+      const msg = 'Creative approved and forwarded to Admin for final review.';
+      setSuccessMsg(msg);
+      showToast(msg, 'success');
     } catch (err) {
-      setReviewError(err.response?.data?.message || 'Failed to approve creative.');
+      const msg = err.response?.data?.message || 'Failed to approve creative.';
+      setReviewError(msg);
+      showToast(msg, 'error');
     } finally {
       setReviewing(false);
     }
@@ -177,9 +192,13 @@ export default function SmeTaskDetail() {
       setTask(updated);
       setIsRejectOpen(false);
       setRejectReason('');
-      setSuccessMsg('Creative rejected and returned to Designer for rework.');
+      const msg = 'Creative rejected and returned to Designer for rework.';
+      setSuccessMsg(msg);
+      showToast(msg, 'info');
     } catch (err) {
-      setRejectFormError(err.response?.data?.message || 'Failed to reject creative.');
+      const msg = err.response?.data?.message || 'Failed to reject creative.';
+      setRejectFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setReviewing(false);
     }
@@ -486,7 +505,7 @@ export default function SmeTaskDetail() {
             </div>
 
             <aside style={{ display: 'grid', gap: '24px' }}>
-              {task.status === 'DESIGN_SUBMITTED' && (
+              {isSme && task.status === 'DESIGN_SUBMITTED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
                   <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
                     Review Creative

@@ -6,6 +6,7 @@ import HistoryTimeline from '../../components/HistoryTimeline.jsx';
 import ReferenceList from '../../components/ReferenceList.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { getTaskByIdApi, submitCreativeApi } from '../../api/tasksApi.js';
+import { useToast } from '../../context/ToastContext.jsx';
 
 const SUBMITTABLE_STATUSES = new Set([
   'DESIGN_IN_PROGRESS',
@@ -15,6 +16,7 @@ const SUBMITTABLE_STATUSES = new Set([
 
 export default function DesignerTaskDetail() {
   const { id } = useParams();
+  const { showToast } = useToast();
 
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -86,8 +88,11 @@ export default function DesignerTaskDetail() {
       setCreativeUrl('');
       setCreativeNote('');
       setSuccessMsg('Creative submitted to SME for review.');
+      showToast('Creative submitted to SME for review.', 'success');
     } catch (err) {
-      setFormError(err.response?.data?.message || 'Failed to submit creative.');
+      const msg = err.response?.data?.message || 'Failed to submit creative.';
+      setFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }

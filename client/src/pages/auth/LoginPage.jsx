@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { getRoleHomePath } from '../../utils/rolePaths.js';
 
 export default function LoginPage() {
   const { isAuthenticated, user, login } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -28,11 +30,13 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const loggedInUser = await login({ email: email.trim(), password });
+      showToast(`Welcome back, ${loggedInUser.name}!`, 'success');
       navigate(getRoleHomePath(loggedInUser.role), { replace: true });
     } catch (err) {
       const message =
         err.response?.data?.message || 'Unable to sign in. Please check your credentials.';
       setError(message);
+      showToast(message, 'error');
     } finally {
       setSubmitting(false);
     }

@@ -9,7 +9,7 @@ const router = Router();
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: env.nodeEnv === 'test' ? 1000 : 25,
+  max: env.nodeEnv === 'test' ? 1000 : 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
