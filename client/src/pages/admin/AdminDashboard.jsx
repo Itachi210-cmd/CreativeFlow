@@ -1,26 +1,344 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../components/AppLayout.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import Modal from '../../components/Modal.jsx';
+import TaskCard from '../../components/TaskCard.jsx';
+import { createTaskApi, getTasksApi } from '../../api/tasksApi.js';
+import { getUsersByRoleApi } from '../../api/usersApi.js';
+
+const STATUS_FILTERS = [
+  { value: '', label: 'All statuses' },
+  { value: 'CREATED', label: 'Created' },
+  { value: 'REFERENCE_SUBMITTED', label: 'Reference Submitted' },
+  { value: 'REFERENCE_REJECTED', label: 'Reference Rejected' },
+  { value: 'REFERENCE_APPROVED', label: 'Reference Approved' },
+  { value: 'DESIGN_IN_PROGRESS', label: 'Design In Progress' },
+  { value: 'DESIGN_SUBMITTED', label: 'Design Submitted' },
+  { value: 'DESIGN_REJECTED_BY_SME', label: 'Design Rejected (SME)' },
+  { value: 'SME_APPROVED', label: 'Pending Final Review (SME Approved)' },
+  { value: 'DESIGN_REJECTED_BY_ADMIN', label: 'Design Rejected (Admin)' },
+  { value: 'COMPLETED', label: 'Completed' },
+];
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const [tasks, setTasks] = useState([]);
+  const [smes, setSmes] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [assignedSME, setAssignedSME] = useState('');
+  const [createError, setCreateError] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [taskList, smeList] = await Promise.all([getTasksApi(), getUsersByRoleApi('SME')]);
+      setTasks(taskList);
+      setSmes(smeList);
+      setAssignedSME((prev) => prev || smeList[0]?.id || '');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load tasks. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const counts = useMemo(() => {
+    return {
+      total: tasks.length,
+      pendingRefReview: tasks.filter((t) => t.status === 'REFERENCE_SUBMITTED').length,
+      pendingFinalReview: tasks.filter((t) => t.status === 'SME_APPROVED').length,
+      completed: tasks.filter((t) => t.status === 'COMPLETED').length,
+    };
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    if (!statusFilter) return tasks;
+    return tasks.filter((t) => t.status === statusFilter);
+  }, [tasks, statusFilter]);
+
+  function openCreateModal() {
+    setCreateError('');
+    setTitle('');
+    setDescription('');
+    setAssignedSME(smes[0]?.id || '');
+    setIsCreateOpen(true);
+  }
+
+  async function handleCreateSubmit(event) {
+    event.preventDefault();
+    setCreateError('');
+
+    if (!title.trim() || !description.trim() || !assignedSME) {
+      setCreateError('Title, description, and an assigned SME are required.');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const created = await createTaskApi({
+        title: title.trim(),
+        description: description.trim(),
+        assignedSME,
+      });
+      setTasks((prev) => [created, ...prev]);
+      setIsCreateOpen(false);
+      setSuccessMsg(`Created task "${created.title}".`);
+    } catch (err) {
+      setCreateError(err.response?.data?.message || 'Failed to create task.');
+    } finally {
+      setCreating(false);
+    }
+  }
 
   return (
     <AppLayout
       title="Admin Dashboard"
-      subtitle={`Signed in as ${user?.name} — full oversight over tasks, team members, and final approvals.`}
+      subtitle="Create creative tasks, review SME references, and assign designers."
     >
-      <section className="card">
-        <span className="badge badge-info" style={{ marginBottom: '12px' }}>
-          Admin Panel Ready
-        </span>
-        <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-          No creative tasks yet
-        </h2>
-        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-600)' }}>
-          Task creation, SME assignment, reference reviews, and final approvals will appear here in
-          the next phase.
-        </p>
-      </section>
+      <div className="summary-grid">
+        <div className="card">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+            Total Tasks
+          </div>
+          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, marginTop: '4px' }}>
+            {counts.total}
+          </div>
+        </div>
+        <div className="card">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+            Pending Reference Review
+          </div>
+          <div
+            style={{
+              fontSize: 'var(--text-2xl)',
+              fontWeight: 600,
+              marginTop: '4px',
+              color: 'var(--color-warning)',
+            }}
+          >
+            {counts.pendingRefReview}
+          </div>
+        </div>
+        <div className="card">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+            Pending Final Review
+          </div>
+          <div
+            style={{
+              fontSize: 'var(--text-2xl)',
+              fontWeight: 600,
+              marginTop: '4px',
+              color: 'var(--color-primary)',
+            }}
+          >
+            {counts.pendingFinalReview}
+          </div>
+        </div>
+        <div className="card">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+            Completed
+          </div>
+          <div
+            style={{
+              fontSize: 'var(--text-2xl)',
+              fontWeight: 600,
+              marginTop: '4px',
+              color: 'var(--color-success)',
+            }}
+          >
+            {counts.completed}
+          </div>
+        </div>
+      </div>
+
+      {successMsg && (
+        <div className="alert-success" style={{ marginBottom: '16px' }}>
+          {successMsg}
+        </div>
+      )}
+
+      {error && (
+        <div className="alert-error" role="alert" style={{ marginBottom: '16px' }}>
+          {error}{' '}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={loadData}
+            style={{ marginLeft: '8px' }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <label htmlFor="admin-status-filter" className="form-label">
+            Filter:
+          </label>
+          <select
+            id="admin-status-filter"
+            className="form-input"
+            style={{ width: 'auto', minWidth: '200px' }}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            {STATUS_FILTERS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+          + Create Task
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="cards-grid" aria-busy="true" aria-label="Loading tasks">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="card" style={{ display: 'grid', gap: '12px' }}>
+              <div className="skeleton" style={{ height: '20px', width: '70%' }} />
+              <div className="skeleton" style={{ height: '36px', width: '100%' }} />
+              <div className="skeleton" style={{ height: '24px', width: '50%' }} />
+            </div>
+          ))}
+        </div>
+      ) : filteredTasks.length === 0 ? (
+        <section className="card empty-state">
+          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+            {statusFilter ? 'No tasks match this status' : 'No creative tasks yet'}
+          </h2>
+          <p style={{ margin: '0 0 16px', fontSize: 'var(--text-sm)' }}>
+            {statusFilter
+              ? 'Try clearing the status filter to see all tasks.'
+              : 'Create a task and assign it to an SME to kick off reference gathering.'}
+          </p>
+          {!statusFilter && (
+            <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+              + Create First Task
+            </button>
+          )}
+        </section>
+      ) : (
+        <div className="cards-grid">
+          {filteredTasks.map((task) => (
+            <TaskCard key={task.id} task={task} detailBasePath="/admin/tasks" />
+          ))}
+        </div>
+      )}
+
+      <Modal
+        isOpen={isCreateOpen}
+        title="Create Creative Task"
+        onClose={() => !creating && setIsCreateOpen(false)}
+      >
+        <form onSubmit={handleCreateSubmit} noValidate style={{ display: 'grid', gap: '16px' }}>
+          {createError && (
+            <div className="alert-error" role="alert">
+              {createError}
+            </div>
+          )}
+
+          <div className="form-field">
+            <label htmlFor="task-title" className="form-label">
+              Task Title
+            </label>
+            <input
+              id="task-title"
+              type="text"
+              className="form-input"
+              placeholder="e.g., Q4 Product Launch Carousel"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              disabled={creating}
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="task-description" className="form-label">
+              Brief & Description
+            </label>
+            <textarea
+              id="task-description"
+              rows={4}
+              className="form-input"
+              placeholder="Describe the campaign goal, platform format, and key message..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={creating}
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="task-sme" className="form-label">
+              Assign to SME
+            </label>
+            <select
+              id="task-sme"
+              className="form-input"
+              value={assignedSME}
+              onChange={(e) => setAssignedSME(e.target.value)}
+              disabled={creating || smes.length === 0}
+              required
+            >
+              {smes.length === 0 ? (
+                <option value="">No active SMEs available</option>
+              ) : (
+                smes.map((sme) => (
+                  <option key={sme.id} value={sme.id}>
+                    {sme.name} ({sme.email})
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
+          <div
+            style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}
+          >
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setIsCreateOpen(false)}
+              disabled={creating}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={creating || smes.length === 0}
+            >
+              {creating ? 'Creating...' : 'Create Task'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </AppLayout>
   );
 }

@@ -5,8 +5,11 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import RoleRoute from './routes/RoleRoute.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import AdminTaskDetail from './pages/admin/AdminTaskDetail.jsx';
 import SmeDashboard from './pages/sme/SmeDashboard.jsx';
+import SmeTaskDetail from './pages/sme/SmeTaskDetail.jsx';
 import DesignerDashboard from './pages/designer/DesignerDashboard.jsx';
+import DesignerTaskDetail from './pages/designer/DesignerTaskDetail.jsx';
 
 function RootRedirect() {
   const { isAuthenticated, user, loading } = useAuth();
@@ -33,14 +36,17 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
               <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/tasks/:id" element={<AdminTaskDetail />} />
             </Route>
 
             <Route element={<RoleRoute allowedRoles={['SME']} />}>
               <Route path="/sme" element={<SmeDashboard />} />
+              <Route path="/sme/tasks/:id" element={<SmeTaskDetail />} />
             </Route>
 
             <Route element={<RoleRoute allowedRoles={['DES']} />}>
               <Route path="/designer" element={<DesignerDashboard />} />
+              <Route path="/designer/tasks/:id" element={<DesignerTaskDetail />} />
             </Route>
           </Route>
 

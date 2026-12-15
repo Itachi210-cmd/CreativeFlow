@@ -246,6 +246,16 @@ textarea {
   margin-bottom: 24px;
 }
 
+.completed-banner {
+  background-color: var(--color-success-light);
+  color: #166534;
+  border: 1px solid #86efac;
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

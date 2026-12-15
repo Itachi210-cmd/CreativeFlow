@@ -33,7 +33,10 @@ export default function Modal({ isOpen, title, onClose, children, footer }) {
         aria-labelledby="cf-modal-title"
       >
         <div className="modal-header">
-          <h2 id="cf-modal-title" style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+          <h2
+            id="cf-modal-title"
+            style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}
+          >
             {title}
           </h2>
           <button

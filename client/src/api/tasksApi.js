@@ -34,3 +34,18 @@ export async function assignDesignerApi(taskId, designerId) {
   const { data } = await apiClient.post(`/tasks/${taskId}/assign-designer`, { designerId });
   return data.task;
 }
+
+export async function submitCreativeApi(taskId, payload) {
+  const { data } = await apiClient.post(`/tasks/${taskId}/creative/submit`, payload);
+  return data.task;
+}
+
+export async function smeReviewCreativeApi(taskId, payload) {
+  const { data } = await apiClient.post(`/tasks/${taskId}/creative/sme-review`, payload);
+  return data.task;
+}
+
+export async function adminReviewCreativeApi(taskId, payload) {
+  const { data } = await apiClient.post(`/tasks/${taskId}/creative/admin-review`, payload);
+  return data.task;
+}

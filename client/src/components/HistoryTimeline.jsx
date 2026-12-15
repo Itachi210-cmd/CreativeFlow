@@ -17,11 +17,9 @@ export default function HistoryTimeline({ history = [] }) {
         <li key={`${entry.at}-${idx}`} className="timeline-item">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <StatusBadge status={entry.to} />
-            {entry.from && (
-              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-                from {entry.from}
-              </span>
-            )}
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+              {entry.from ? `from ${entry.from}` : 'Task created'}
+            </span>
           </div>
           <div
             style={{

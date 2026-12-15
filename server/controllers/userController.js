@@ -8,7 +8,11 @@ export async function listUsers(req, res, next) {
 
     if (role !== undefined) {
       if (!Object.values(ROLES).includes(role)) {
-        throw new AppError('Invalid role filter. Must be ADMIN, SME, or DES.', 400, 'VALIDATION_ERROR');
+        throw new AppError(
+          'Invalid role filter. Must be ADMIN, SME, or DES.',
+          400,
+          'VALIDATION_ERROR'
+        );
       }
       filter.role = role;
     }

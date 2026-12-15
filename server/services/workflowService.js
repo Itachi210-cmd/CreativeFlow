@@ -19,6 +19,26 @@ export const TRANSITIONS = Object.freeze({
     actor: ROLES.ADMIN,
     allowed: [TASK_STATUSES.DESIGN_IN_PROGRESS],
   },
+  [TASK_STATUSES.DESIGN_IN_PROGRESS]: {
+    actor: ROLES.DES,
+    allowed: [TASK_STATUSES.DESIGN_SUBMITTED],
+  },
+  [TASK_STATUSES.DESIGN_REJECTED_BY_SME]: {
+    actor: ROLES.DES,
+    allowed: [TASK_STATUSES.DESIGN_SUBMITTED],
+  },
+  [TASK_STATUSES.DESIGN_REJECTED_BY_ADMIN]: {
+    actor: ROLES.DES,
+    allowed: [TASK_STATUSES.DESIGN_SUBMITTED],
+  },
+  [TASK_STATUSES.DESIGN_SUBMITTED]: {
+    actor: ROLES.SME,
+    allowed: [TASK_STATUSES.SME_APPROVED, TASK_STATUSES.DESIGN_REJECTED_BY_SME],
+  },
+  [TASK_STATUSES.SME_APPROVED]: {
+    actor: ROLES.ADMIN,
+    allowed: [TASK_STATUSES.COMPLETED, TASK_STATUSES.DESIGN_REJECTED_BY_ADMIN],
+  },
 });
 
 const REJECTION_STATUSES = new Set([
@@ -29,6 +49,12 @@ const REJECTION_STATUSES = new Set([
 
 const REFERENCE_EDITABLE_STATUSES = new Set([
   TASK_STATUSES.CREATED,
+  TASK_STATUSES.REFERENCE_REJECTED,
+]);
+
+const UNAPPROVED_REFERENCE_STATUSES = new Set([
+  TASK_STATUSES.CREATED,
+  TASK_STATUSES.REFERENCE_SUBMITTED,
   TASK_STATUSES.REFERENCE_REJECTED,
 ]);
 
@@ -47,6 +73,17 @@ export function assertTaskReadAccess(task, actorUser) {
   if (actorUser.role === ROLES.DES && getIdString(task.assignedDesigner) === actorId) return;
 
   throw new AppError('You do not have permission to view this task', 403, 'FORBIDDEN');
+}
+
+export function serializeTaskForRole(task, role) {
+  const json = typeof task.toJSON === 'function' ? task.toJSON() : { ...task };
+
+  // Designers may see references only after they have been approved
+  if (role === ROLES.DES && UNAPPROVED_REFERENCE_STATUSES.has(json.status)) {
+    json.references = [];
+  }
+
+  return json;
 }
 
 export function assertCanEditReferences(task, actorUser) {
@@ -86,7 +123,14 @@ export function createInitialTaskData({ title, description, assignedSME, created
   };
 }
 
-export function transitionTask({ task, targetStatus, actorUser, reason = '', assignedDesigner }) {
+export function transitionTask({
+  task,
+  targetStatus,
+  actorUser,
+  reason = '',
+  assignedDesigner,
+  creative,
+}) {
   const rule = TRANSITIONS[task.status];
 
   if (!rule || !rule.allowed.includes(targetStatus)) {
@@ -137,13 +181,52 @@ export function transitionTask({ task, targetStatus, actorUser, reason = '', ass
     task.assignedDesigner = assignedDesigner;
   }
 
+  if (targetStatus === TASK_STATUSES.DESIGN_SUBMITTED) {
+    if (!creative || !creative.type || !creative.url) {
+      throw new AppError('Creative type and URL are required', 400, 'VALIDATION_ERROR');
+    }
+    const maxVersion = (task.creatives || []).reduce(
+      (max, item) => (item.version > max ? item.version : max),
+      0
+    );
+    task.creatives.push({
+      type: creative.type,
+      url: creative.url,
+      note: creative.note || '',
+      version: maxVersion + 1,
+      submittedAt: new Date(),
+    });
+  }
+
   const fromStatus = task.status;
   task.status = targetStatus;
 
+  // Update and clear rejection reason fields so stale feedback is never shown
   if (targetStatus === TASK_STATUSES.REFERENCE_REJECTED) {
     task.referenceRejectionReason = trimmedReason;
-  } else if (targetStatus === TASK_STATUSES.REFERENCE_APPROVED) {
+  } else if (
+    targetStatus === TASK_STATUSES.REFERENCE_SUBMITTED ||
+    targetStatus === TASK_STATUSES.REFERENCE_APPROVED
+  ) {
     task.referenceRejectionReason = '';
+  }
+
+  if (targetStatus === TASK_STATUSES.DESIGN_SUBMITTED) {
+    task.smeRejectionReason = '';
+    task.adminRejectionReason = '';
+  } else if (targetStatus === TASK_STATUSES.DESIGN_REJECTED_BY_SME) {
+    task.smeRejectionReason = trimmedReason;
+    task.adminRejectionReason = '';
+  } else if (targetStatus === TASK_STATUSES.SME_APPROVED) {
+    task.smeRejectionReason = '';
+    task.adminRejectionReason = '';
+  } else if (targetStatus === TASK_STATUSES.DESIGN_REJECTED_BY_ADMIN) {
+    task.adminRejectionReason = trimmedReason;
+    task.smeRejectionReason = '';
+  } else if (targetStatus === TASK_STATUSES.COMPLETED) {
+    task.smeRejectionReason = '';
+    task.adminRejectionReason = '';
+    task.completedAt = new Date();
   }
 
   task.history.push({

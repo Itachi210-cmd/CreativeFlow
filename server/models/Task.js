@@ -14,6 +14,7 @@ export const TASK_STATUSES = Object.freeze({
 });
 
 export const REFERENCE_TYPES = Object.freeze(['image', 'video', 'link']);
+export const CREATIVE_TYPES = Object.freeze(['image', 'video', 'pdf', 'link']);
 
 const referenceSchema = new mongoose.Schema(
   {
@@ -44,18 +45,22 @@ const creativeSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ['image', 'video', 'pdf', 'link'],
-      required: true,
+      enum: {
+        values: CREATIVE_TYPES,
+        message: 'Creative type must be image, video, pdf, or link',
+      },
+      required: [true, 'Creative type is required'],
     },
     url: {
       type: String,
-      required: true,
+      required: [true, 'Creative URL is required'],
       trim: true,
     },
     note: {
       type: String,
       trim: true,
       default: '',
+      maxlength: [500, 'Creative note cannot exceed 500 characters'],
     },
     version: {
       type: Number,
@@ -170,8 +175,10 @@ const taskSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       transform(_doc, ret) {
-        ret.id = ret._id.toString();
-        delete ret._id;
+        if (ret._id) {
+          ret.id = ret._id.toString();
+          delete ret._id;
+        }
         delete ret.__v;
         return ret;
       },

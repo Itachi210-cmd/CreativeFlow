@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { ROLES, User } from '../models/User.js';
-import { REFERENCE_TYPES, TASK_STATUSES, Task } from '../models/Task.js';
+import { CREATIVE_TYPES, REFERENCE_TYPES, TASK_STATUSES, Task } from '../models/Task.js';
 import {
   assertCanEditReferences,
   assertTaskReadAccess,
   createInitialTaskData,
+  serializeTaskForRole,
   transitionTask,
 } from '../services/workflowService.js';
 import { AppError } from '../utils/AppError.js';
@@ -18,7 +19,7 @@ const objectIdSchema = z
 const httpUrlSchema = z
   .string()
   .trim()
-  .url('Reference URL must be a valid URL')
+  .url('URL must be a valid URL')
   .refine((val) => {
     try {
       const parsed = new URL(val);
@@ -26,7 +27,7 @@ const httpUrlSchema = z
     } catch {
       return false;
     }
-  }, 'Reference URL must start with http:// or https://');
+  }, 'URL must start with http:// or https://');
 
 export const createTaskSchema = z.object({
   title: z
@@ -50,17 +51,37 @@ export const updateReferencesSchema = z.object({
           errorMap: () => ({ message: 'Reference type must be image, video, or link' }),
         }),
         url: httpUrlSchema,
-        note: z.string().trim().max(500, 'Note cannot exceed 500 characters').optional().default(''),
+        note: z
+          .string()
+          .trim()
+          .max(500, 'Note cannot exceed 500 characters')
+          .optional()
+          .default(''),
       })
     )
     .max(20, 'A task cannot have more than 20 references'),
 });
 
-export const reviewReferencesSchema = z.object({
+export const reviewDecisionSchema = z.object({
   decision: z.enum(['APPROVE', 'REJECT'], {
     errorMap: () => ({ message: 'Decision must be APPROVE or REJECT' }),
   }),
-  reason: z.string().trim().max(1000, 'Reason cannot exceed 1000 characters').optional().default(''),
+  reason: z
+    .string()
+    .trim()
+    .max(1000, 'Reason cannot exceed 1000 characters')
+    .optional()
+    .default(''),
+});
+
+export const reviewReferencesSchema = reviewDecisionSchema;
+
+export const submitCreativeSchema = z.object({
+  type: z.enum(CREATIVE_TYPES, {
+    errorMap: () => ({ message: 'Creative type must be image, video, pdf, or link' }),
+  }),
+  url: httpUrlSchema,
+  note: z.string().trim().max(500, 'Note cannot exceed 500 characters').optional().default(''),
 });
 
 export const assignDesignerSchema = z.object({
@@ -80,13 +101,45 @@ function validateObjectIdParam(id) {
   }
 }
 
-async function findTaskOrThrow(id) {
+async function findTaskOrThrow(id, { populate = false } = {}) {
   validateObjectIdParam(id);
-  const task = await Task.findById(id).populate(POPULATE_FIELDS);
+  const query = Task.findById(id);
+  if (populate) {
+    query.populate(POPULATE_FIELDS);
+  }
+  const task = await query;
   if (!task) {
     throw new AppError('Task not found', 404, 'NOT_FOUND');
   }
   return task;
+}
+
+async function saveAndSendTask(res, task, role, statusCode = 200) {
+  await task.save();
+  await task.populate(POPULATE_FIELDS);
+  res.status(statusCode).json({
+    success: true,
+    task: serializeTaskForRole(task, role),
+  });
+}
+
+async function handleReviewDecision(req, res, next, { approveStatus, rejectStatus }) {
+  try {
+    const task = await findTaskOrThrow(req.params.id);
+    const { decision, reason } = req.body;
+    const targetStatus = decision === 'APPROVE' ? approveStatus : rejectStatus;
+
+    transitionTask({
+      task,
+      targetStatus,
+      actorUser: req.user,
+      reason,
+    });
+
+    await saveAndSendTask(res, task, req.user.role);
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function createTask(req, res, next) {
@@ -114,7 +167,7 @@ export async function createTask(req, res, next) {
 
     res.status(201).json({
       success: true,
-      task: task.toJSON(),
+      task: serializeTaskForRole(task, req.user.role),
     });
   } catch (err) {
     next(err);
@@ -148,7 +201,7 @@ export async function listTasks(req, res, next) {
 
     res.status(200).json({
       success: true,
-      tasks: tasks.map((t) => t.toJSON()),
+      tasks: tasks.map((t) => serializeTaskForRole(t, req.user.role)),
     });
   } catch (err) {
     next(err);
@@ -157,12 +210,12 @@ export async function listTasks(req, res, next) {
 
 export async function getTaskById(req, res, next) {
   try {
-    const task = await findTaskOrThrow(req.params.id);
+    const task = await findTaskOrThrow(req.params.id, { populate: true });
     assertTaskReadAccess(task, req.user);
 
     res.status(200).json({
       success: true,
-      task: task.toJSON(),
+      task: serializeTaskForRole(task, req.user.role),
     });
   } catch (err) {
     next(err);
@@ -175,13 +228,7 @@ export async function updateReferences(req, res, next) {
     assertCanEditReferences(task, req.user);
 
     task.references = req.body.references;
-    await task.save();
-    await task.populate(POPULATE_FIELDS);
-
-    res.status(200).json({
-      success: true,
-      task: task.toJSON(),
-    });
+    await saveAndSendTask(res, task, req.user.role);
   } catch (err) {
     next(err);
   }
@@ -197,45 +244,17 @@ export async function submitReferences(req, res, next) {
       actorUser: req.user,
     });
 
-    await task.save();
-    await task.populate(POPULATE_FIELDS);
-
-    res.status(200).json({
-      success: true,
-      task: task.toJSON(),
-    });
+    await saveAndSendTask(res, task, req.user.role);
   } catch (err) {
     next(err);
   }
 }
 
-export async function reviewReferences(req, res, next) {
-  try {
-    const task = await findTaskOrThrow(req.params.id);
-    const { decision, reason } = req.body;
-
-    const targetStatus =
-      decision === 'APPROVE'
-        ? TASK_STATUSES.REFERENCE_APPROVED
-        : TASK_STATUSES.REFERENCE_REJECTED;
-
-    transitionTask({
-      task,
-      targetStatus,
-      actorUser: req.user,
-      reason,
-    });
-
-    await task.save();
-    await task.populate(POPULATE_FIELDS);
-
-    res.status(200).json({
-      success: true,
-      task: task.toJSON(),
-    });
-  } catch (err) {
-    next(err);
-  }
+export function reviewReferences(req, res, next) {
+  return handleReviewDecision(req, res, next, {
+    approveStatus: TASK_STATUSES.REFERENCE_APPROVED,
+    rejectStatus: TASK_STATUSES.REFERENCE_REJECTED,
+  });
 }
 
 export async function assignDesigner(req, res, next) {
@@ -258,14 +277,39 @@ export async function assignDesigner(req, res, next) {
       assignedDesigner: designerUser._id,
     });
 
-    await task.save();
-    await task.populate(POPULATE_FIELDS);
-
-    res.status(200).json({
-      success: true,
-      task: task.toJSON(),
-    });
+    await saveAndSendTask(res, task, req.user.role);
   } catch (err) {
     next(err);
   }
+}
+
+export async function submitCreative(req, res, next) {
+  try {
+    const task = await findTaskOrThrow(req.params.id);
+
+    transitionTask({
+      task,
+      targetStatus: TASK_STATUSES.DESIGN_SUBMITTED,
+      actorUser: req.user,
+      creative: req.body,
+    });
+
+    await saveAndSendTask(res, task, req.user.role);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function smeReviewCreative(req, res, next) {
+  return handleReviewDecision(req, res, next, {
+    approveStatus: TASK_STATUSES.SME_APPROVED,
+    rejectStatus: TASK_STATUSES.DESIGN_REJECTED_BY_SME,
+  });
+}
+
+export function adminReviewCreative(req, res, next) {
+  return handleReviewDecision(req, res, next, {
+    approveStatus: TASK_STATUSES.COMPLETED,
+    rejectStatus: TASK_STATUSES.DESIGN_REJECTED_BY_ADMIN,
+  });
 }

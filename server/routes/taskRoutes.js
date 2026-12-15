@@ -1,13 +1,18 @@
 import { Router } from 'express';
 import {
+  adminReviewCreative,
   assignDesigner,
   assignDesignerSchema,
   createTask,
   createTaskSchema,
   getTaskById,
   listTasks,
+  reviewDecisionSchema,
   reviewReferences,
   reviewReferencesSchema,
+  smeReviewCreative,
+  submitCreative,
+  submitCreativeSchema,
   submitReferences,
   updateReferences,
   updateReferencesSchema,
@@ -42,6 +47,24 @@ router.post(
   roleMiddleware(ROLES.ADMIN),
   validateBody(assignDesignerSchema),
   assignDesigner
+);
+router.post(
+  '/:id/creative/submit',
+  roleMiddleware(ROLES.DES),
+  validateBody(submitCreativeSchema),
+  submitCreative
+);
+router.post(
+  '/:id/creative/sme-review',
+  roleMiddleware(ROLES.SME),
+  validateBody(reviewDecisionSchema),
+  smeReviewCreative
+);
+router.post(
+  '/:id/creative/admin-review',
+  roleMiddleware(ROLES.ADMIN),
+  validateBody(reviewDecisionSchema),
+  adminReviewCreative
 );
 
 export default router;
