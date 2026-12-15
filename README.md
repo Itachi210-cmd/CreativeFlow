@@ -122,7 +122,7 @@ npm run format:check
 - Set environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CLIENT_URL=https://<your-frontend-domain>`.
 - Run the seed script once against production: `node seed/seedUsers.js`.
 
-### 3. Frontend (Vercel or Netlify)
+### 3. Frontend (Render)
 - Set **Root Directory** to `client`.
 - **Build Command:** `npm run build`
 - **Output Directory:** `dist`
