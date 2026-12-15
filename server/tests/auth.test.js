@@ -192,17 +192,19 @@ describe('Phase 1: Role middleware & Seed script', () => {
   });
 
   it('seedUsers creates missing users and skips existing ones idempotently', async () => {
-    mock.method(User, 'findOne', async ({ email }) =>
-      email === DEFAULT_SEED_USERS[0].email
-        ? {
-            name: DEFAULT_SEED_USERS[0].name,
-            email,
-            role: ROLES.ADMIN,
-            isActive: true,
-            save: async () => {},
-          }
-        : null
-    );
+    mock.method(User, 'findOne', ({ email }) => ({
+      select: async () =>
+        email === DEFAULT_SEED_USERS[0].email
+          ? {
+              name: DEFAULT_SEED_USERS[0].name,
+              email,
+              role: ROLES.ADMIN,
+              isActive: true,
+              comparePassword: async () => true,
+              save: async () => {},
+            }
+          : null,
+    }));
     mock.method(User, 'create', async (data) => ({
       email: data.email.toLowerCase(),
       role: data.role,

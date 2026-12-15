@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import mongoose from 'mongoose';
 import { validateEnv } from '../config/env.js';
 import { connectDB } from '../config/db.js';
@@ -28,8 +30,8 @@ export async function seedUsers(users = DEFAULT_SEED_USERS) {
   const results = [];
 
   for (const userData of users) {
-    const email = userData.email.toLowerCase();
-    const existing = await User.findOne({ email });
+    const email = userData.email.trim().toLowerCase();
+    const existing = await User.findOne({ email }).select('+password');
 
     if (existing) {
       let changed = false;
@@ -45,9 +47,21 @@ export async function seedUsers(users = DEFAULT_SEED_USERS) {
         existing.isActive = true;
         changed = true;
       }
+
+      const passwordMatches =
+        typeof existing.comparePassword === 'function'
+          ? await existing.comparePassword(userData.password)
+          : true;
+
+      if (!passwordMatches) {
+        existing.password = userData.password;
+        changed = true;
+      }
+
       if (changed) {
         await existing.save();
       }
+
       results.push({
         email: existing.email,
         role: existing.role,
@@ -56,7 +70,12 @@ export async function seedUsers(users = DEFAULT_SEED_USERS) {
       continue;
     }
 
-    const created = await User.create(userData);
+    // Pass plaintext password; User.pre('save') hashes it once.
+    const created = await User.create({
+      ...userData,
+      email,
+      isActive: true,
+    });
     results.push({ email: created.email, role: created.role, status: 'created' });
   }
 
@@ -73,6 +92,7 @@ async function runSeed() {
     for (const item of results) {
       console.log(`- [${item.status}] ${item.role}: ${item.email}`);
     }
+    console.log(`Database: ${mongoose.connection.name}`);
   } catch (err) {
     console.error('Seed failed:', err.message);
     process.exitCode = 1;
@@ -82,7 +102,7 @@ async function runSeed() {
 }
 
 const isMainModule =
-  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
+  process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isMainModule) {
   runSeed();
