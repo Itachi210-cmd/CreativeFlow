@@ -2,14 +2,24 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'cf_token';
 
-const rawApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+export function resolveApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 
-if (import.meta.env.PROD && !rawApiUrl) {
-  throw new Error('VITE_API_URL environment variable is required in production.');
+  if (!raw) {
+    if (import.meta.env.PROD) {
+      console.error(
+        '[CreativeFlow] VITE_API_URL is missing in production. Set VITE_API_URL=https://<your-backend>.onrender.com/api and trigger a clean rebuild.'
+      );
+      return '';
+    }
+    return '/api';
+  }
+
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
 }
 
 const apiClient = axios.create({
-  baseURL: import.meta.env.PROD ? rawApiUrl : rawApiUrl || '/api',
+  baseURL: resolveApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
