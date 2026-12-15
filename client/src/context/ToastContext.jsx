@@ -1,6 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { Icon } from '../components/Icon.jsx';
 
 const ToastContext = createContext(null);
+
+const TOAST_ICONS = {
+  success: 'checkCircle',
+  error: 'alert',
+  info: 'circle',
+};
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -28,14 +35,17 @@ export function ToastProvider({ children }) {
       <div className="toast-container" aria-live="polite" aria-atomic="true">
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast toast-${toast.type}`} role="status">
-            <span>{toast.message}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Icon name={TOAST_ICONS[toast.type] || 'circle'} size={16} />
+              <span>{toast.message}</span>
+            </div>
             <button
               type="button"
               className="toast-close"
               onClick={() => removeToast(toast.id)}
               aria-label="Dismiss notification"
             >
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         ))}

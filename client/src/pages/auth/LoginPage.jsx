@@ -1,8 +1,16 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { BrandMark, Icon } from '../../components/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { getRoleHomePath } from '../../utils/rolePaths.js';
+
+const WORKFLOW_STAGES = [
+  { step: '01', role: 'Admin', detail: 'Create campaign brief and assign SME' },
+  { step: '02', role: 'SME', detail: 'Curate reference links for Admin approval' },
+  { step: '03', role: 'Designer', detail: 'Produce and submit versioned creatives' },
+  { step: '04', role: 'Sign-off', detail: 'SME review followed by Admin final approval' },
+];
 
 export default function LoginPage() {
   const { isAuthenticated, user, login } = useAuth();
@@ -23,18 +31,18 @@ export default function LoginPage() {
     setError('');
 
     if (!email.trim() || !password) {
-      setError('Please enter both your email and password.');
+      setError('Enter both your email address and password.');
       return;
     }
 
     setSubmitting(true);
     try {
       const loggedInUser = await login({ email: email.trim(), password });
-      showToast(`Welcome back, ${loggedInUser.name}!`, 'success');
+      showToast(`Signed in as ${loggedInUser.name}`, 'success');
       navigate(getRoleHomePath(loggedInUser.role), { replace: true });
     } catch (err) {
       const message =
-        err.response?.data?.message || 'Unable to sign in. Please check your credentials.';
+        err.response?.data?.message || 'Unable to sign in. Check your credentials and try again.';
       setError(message);
       showToast(message, 'error');
     } finally {
@@ -43,51 +51,81 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: '24px',
-      }}
-    >
-      <section className="card" style={{ width: '100%', maxWidth: '420px', padding: '32px' }}>
-        <div style={{ marginBottom: '24px', textAlign: 'center' }}>
-          <div
-            aria-hidden="true"
+    <main className="login-shell">
+      <section className="workflow-preview" aria-label="CreativeFlow workflow overview">
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
+          <BrandMark size={32} />
+          <span style={{ fontSize: '18px', fontWeight: 600, letterSpacing: '-0.01em' }}>
+            CreativeFlow
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gap: '12px' }}>
+          <h1
             style={{
-              width: '44px',
-              height: '44px',
-              margin: '0 auto 12px',
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--color-primary)',
-              color: '#ffffff',
-              display: 'grid',
-              placeItems: 'center',
-              fontSize: 'var(--text-base)',
-              fontWeight: 600,
+              margin: 0,
+              fontSize: '36px',
+              fontWeight: 500,
+              lineHeight: 1.12,
+              letterSpacing: '-0.02em',
+              maxWidth: '16ch',
             }}
           >
-            CF
-          </div>
-          <h1 style={{ margin: 0, fontSize: 'var(--text-xl)', fontWeight: 600 }}>
-            Sign in to CreativeFlow
+            Creative approvals, in one proofing room
           </h1>
           <p
             style={{
-              margin: '6px 0 0',
-              fontSize: 'var(--text-sm)',
-              color: 'var(--color-neutral-600)',
+              margin: 0,
+              fontSize: 'var(--text-base)',
+              color: 'var(--color-text-secondary)',
+              maxWidth: '46ch',
             }}
           >
-            Manage creative tasks, references, and approvals in one place.
+            Admins, Social Media Executives, and Designers move campaign briefs from reference
+            curation through versioned sign-off without losing revision feedback.
+          </p>
+        </div>
+
+        <div className="workflow-stages">
+          {WORKFLOW_STAGES.map((item) => (
+            <div key={item.step} className="workflow-stage-row">
+              <span className="meta-stamp">{item.step}</span>
+              <span style={{ color: 'var(--color-text-primary)' }}>{item.detail}</span>
+              <span
+                style={{
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 500,
+                  color: 'var(--color-text-muted)',
+                }}
+              >
+                {item.role}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        className="card"
+        aria-label="Sign in"
+        style={{ width: '100%', padding: '32px', display: 'grid', gap: '24px' }}
+      >
+        <div style={{ display: 'grid', gap: '4px' }}>
+          <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 500, letterSpacing: '-0.01em' }}>
+            Sign in
+          </h2>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+            Use your workspace credentials to open your role panel
           </p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '16px' }}>
           {error && (
             <div className="alert-error" role="alert">
-              {error}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{error}</span>
+              </div>
             </div>
           )}
 
@@ -119,7 +157,7 @@ export default function LoginPage() {
               name="password"
               autoComplete="current-password"
               className="form-input"
-              placeholder="Enter your password"
+              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
@@ -129,9 +167,9 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-accent"
             disabled={submitting}
-            style={{ width: '100%', marginTop: '4px' }}
+            style={{ width: '100%', minHeight: '40px', marginTop: '8px' }}
           >
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>

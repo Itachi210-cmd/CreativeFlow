@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout.jsx';
 import CreativeList from '../../components/CreativeList.jsx';
 import HistoryTimeline from '../../components/HistoryTimeline.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import Modal from '../../components/Modal.jsx';
 import ReferenceList from '../../components/ReferenceList.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -114,8 +115,8 @@ export default function SmeTaskDetail() {
       const updated = await updateReferencesApi(id, cleaned);
       setTask(updated);
       setReferences(updated.references.length > 0 ? updated.references : [{ ...EMPTY_REF }]);
-      setSuccessMsg('References saved.');
-      showToast('References saved.', 'success');
+      setSuccessMsg('References saved');
+      showToast('References saved', 'success');
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to save references.';
       setFormError(msg);
@@ -143,8 +144,8 @@ export default function SmeTaskDetail() {
       const submitted = await submitReferencesApi(id);
       setTask(submitted);
       setReferences(submitted.references);
-      setSuccessMsg('References submitted to Admin for review.');
-      showToast('References submitted to Admin for review.', 'success');
+      setSuccessMsg('References submitted to Admin for review');
+      showToast('References submitted to Admin for review', 'success');
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to submit references.';
       setFormError(msg);
@@ -161,7 +162,7 @@ export default function SmeTaskDetail() {
     try {
       const updated = await smeReviewCreativeApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      const msg = 'Creative approved and forwarded to Admin for final review.';
+      const msg = 'Creative approved and forwarded to Admin for final review';
       setSuccessMsg(msg);
       showToast(msg, 'success');
     } catch (err) {
@@ -177,7 +178,7 @@ export default function SmeTaskDetail() {
     event.preventDefault();
     setRejectFormError('');
     if (!rejectReason.trim()) {
-      setRejectFormError('Please provide a rejection reason for the Designer.');
+      setRejectFormError('Provide a rejection reason for the Designer.');
       return;
     }
 
@@ -192,7 +193,7 @@ export default function SmeTaskDetail() {
       setTask(updated);
       setIsRejectOpen(false);
       setRejectReason('');
-      const msg = 'Creative rejected and returned to Designer for rework.';
+      const msg = 'Creative rejected and returned to Designer for rework';
       setSuccessMsg(msg);
       showToast(msg, 'info');
     } catch (err) {
@@ -206,12 +207,22 @@ export default function SmeTaskDetail() {
 
   return (
     <AppLayout
-      title={task ? task.title : 'Task Detail'}
-      subtitle="Gather references and review Designer creative submissions."
+      title={task ? task.title : 'Task detail'}
+      subtitle="Gather references and review Designer creative submissions"
     >
-      <div style={{ marginBottom: '16px' }}>
-        <Link to="/sme" style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>
-          ← Back to My Tasks
+      <div style={{ marginBottom: '20px' }}>
+        <Link
+          to="/sme"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: 'var(--text-sm)',
+            fontWeight: 500,
+          }}
+        >
+          <Icon name="arrowLeft" size={16} />
+          <span>Back to My tasks</span>
         </Link>
       </div>
 
@@ -223,50 +234,68 @@ export default function SmeTaskDetail() {
         </div>
       ) : error ? (
         <div className="alert-error" role="alert">
-          {error}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </div>
         </div>
       ) : task ? (
         <>
           {task.status === 'REFERENCE_REJECTED' && task.referenceRejectionReason && (
             <div className="rejection-banner" role="alert">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                Admin Rejected Your References — Action Required
-              </strong>
-              <span>{task.referenceRejectionReason}</span>
+              <Icon name="alert" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  Admin rejected your references — action required
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>{task.referenceRejectionReason}</span>
+              </div>
             </div>
           )}
 
           {task.status === 'DESIGN_REJECTED_BY_ADMIN' && task.adminRejectionReason && (
             <div className="rejection-banner" role="alert">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                Admin Rejected Creative — Returned to Designer
-              </strong>
-              <span>{task.adminRejectionReason}</span>
+              <Icon name="alert" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  Admin rejected creative — returned to Designer
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>{task.adminRejectionReason}</span>
+              </div>
             </div>
           )}
 
           {task.status === 'COMPLETED' && (
             <div className="completed-banner">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                ✓ Admin Final Approval Complete
-              </strong>
-              <span>
-                Approved on{' '}
-                {task.completedAt ? new Date(task.completedAt).toLocaleString() : 'completion'}.
-                Final creative is highlighted below.
-              </span>
+              <Icon name="checkCircle" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>Admin final approval complete</strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>
+                  Approved on{' '}
+                  <span className="mono-meta">
+                    {task.completedAt ? new Date(task.completedAt).toLocaleString() : 'completion'}
+                  </span>
+                  . Final creative is marked below.
+                </span>
+              </div>
             </div>
           )}
 
           {successMsg && (
             <div className="alert-success" style={{ marginBottom: '16px' }}>
-              {successMsg}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="checkCircle" size={16} />
+                <span>{successMsg}</span>
+              </div>
             </div>
           )}
 
           {reviewError && (
             <div className="alert-error" role="alert" style={{ marginBottom: '16px' }}>
-              {reviewError}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{reviewError}</span>
+              </div>
             </div>
           )}
 
@@ -282,8 +311,8 @@ export default function SmeTaskDetail() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Task Brief
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Task brief
                   </h2>
                   <StatusBadge status={task.status} />
                 </div>
@@ -296,24 +325,24 @@ export default function SmeTaskDetail() {
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                    gap: '12px',
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--color-neutral-200)',
+                    gap: '16px',
+                    paddingTop: '16px',
+                    borderTop: '1px solid var(--color-border)',
                     fontSize: 'var(--text-sm)',
                   }}
                 >
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-                      Created By
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                      Created by
                     </div>
                     <div style={{ fontWeight: 500 }}>{task.createdBy?.name || 'Admin'}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                       Assigned Designer
                     </div>
                     <div style={{ fontWeight: 500 }}>
-                      {task.assignedDesigner?.name || 'Not assigned yet'}
+                      {task.assignedDesigner?.name || 'Unassigned'}
                     </div>
                   </div>
                 </div>
@@ -329,7 +358,7 @@ export default function SmeTaskDetail() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
                     References
                   </h2>
                   {isEditable && (
@@ -339,7 +368,8 @@ export default function SmeTaskDetail() {
                       onClick={handleAddRef}
                       disabled={saving || submitting}
                     >
-                      + Add Reference
+                      <Icon name="plus" size={14} />
+                      <span>Add reference</span>
                     </button>
                   )}
                 </div>
@@ -352,7 +382,10 @@ export default function SmeTaskDetail() {
                   >
                     {formError && (
                       <div className="alert-error" role="alert">
-                        {formError}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Icon name="alert" size={16} />
+                          <span>{formError}</span>
+                        </div>
                       </div>
                     )}
 
@@ -361,20 +394,17 @@ export default function SmeTaskDetail() {
                         style={{
                           margin: 0,
                           fontSize: 'var(--text-sm)',
-                          color: 'var(--color-neutral-600)',
+                          color: 'var(--color-text-secondary)',
                         }}
                       >
-                        No references yet. Click &ldquo;+ Add Reference&rdquo; to attach an image,
-                        video, or link URL.
+                        No references yet. Use Add reference to attach an image, video, or link URL.
                       </p>
                     ) : (
                       references.map((ref, idx) => (
                         <div
                           key={idx}
+                          className="inset-item"
                           style={{
-                            border: '1px solid var(--color-neutral-200)',
-                            borderRadius: 'var(--radius-md)',
-                            padding: '16px',
                             display: 'grid',
                             gap: '12px',
                           }}
@@ -386,9 +416,7 @@ export default function SmeTaskDetail() {
                               alignItems: 'center',
                             }}
                           >
-                            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
-                              Reference #{idx + 1}
-                            </span>
+                            <span className="meta-stamp">Reference #{idx + 1}</span>
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -399,13 +427,7 @@ export default function SmeTaskDetail() {
                             </button>
                           </div>
 
-                          <div
-                            style={{
-                              display: 'grid',
-                              gridTemplateColumns: '140px 1fr',
-                              gap: '12px',
-                            }}
-                          >
+                          <div className="form-row-split">
                             <div className="form-field">
                               <label htmlFor={`ref-type-${idx}`} className="form-label">
                                 Type
@@ -447,7 +469,7 @@ export default function SmeTaskDetail() {
                               id={`ref-note-${idx}`}
                               type="text"
                               className="form-input"
-                              placeholder="What should the designer pay attention to?"
+                              placeholder="Direction or elements to follow"
                               value={ref.note || ''}
                               onChange={(e) => handleRefChange(idx, 'note', e.target.value)}
                               disabled={saving || submitting}
@@ -470,11 +492,11 @@ export default function SmeTaskDetail() {
                         className="btn btn-secondary"
                         disabled={saving || submitting}
                       >
-                        {saving ? 'Saving...' : 'Save References'}
+                        {saving ? 'Saving...' : 'Save references'}
                       </button>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-accent"
                         onClick={handleSubmitForReview}
                         disabled={saving || submitting}
                       >
@@ -493,9 +515,12 @@ export default function SmeTaskDetail() {
 
               {(task.creatives?.length > 0 || task.assignedDesigner) && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Creative Submissions ({task.creatives?.length || 0})
-                  </h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                      Creative submissions
+                    </h2>
+                    <span className="meta-stamp">{task.creatives?.length || 0}</span>
+                  </div>
                   <CreativeList
                     creatives={task.creatives}
                     isCompleted={task.status === 'COMPLETED'}
@@ -507,19 +532,21 @@ export default function SmeTaskDetail() {
             <aside style={{ display: 'grid', gap: '24px' }}>
               {isSme && task.status === 'DESIGN_SUBMITTED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Review Creative
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Review creative
                   </h2>
                   <p
                     style={{
                       margin: 0,
                       fontSize: 'var(--text-sm)',
-                      color: 'var(--color-neutral-600)',
+                      color: 'var(--color-text-secondary)',
                     }}
                   >
                     Review the latest creative submitted by{' '}
-                    <strong>{task.assignedDesigner?.name || 'Designer'}</strong>. Approve to forward
-                    to Admin, or reject with feedback.
+                    <strong style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>
+                      {task.assignedDesigner?.name || 'Designer'}
+                    </strong>
+                    . Approve to forward to Admin, or reject with feedback.
                   </p>
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     <button
@@ -528,7 +555,8 @@ export default function SmeTaskDetail() {
                       onClick={handleApproveCreative}
                       disabled={reviewing}
                     >
-                      {reviewing ? 'Saving...' : 'Approve & Forward'}
+                      <Icon name="check" size={16} />
+                      <span>{reviewing ? 'Saving...' : 'Approve & forward'}</span>
                     </button>
                     <button
                       type="button"
@@ -540,21 +568,20 @@ export default function SmeTaskDetail() {
                       }}
                       disabled={reviewing}
                     >
-                      Reject with Reason
+                      <Icon name="xCircle" size={16} />
+                      <span>Reject with reason</span>
                     </button>
                   </div>
                 </section>
               )}
 
-              <section className="card">
-                <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                  Next Step
-                </h2>
+              <section className="card" style={{ display: 'grid', gap: '8px' }}>
+                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>Next step</h2>
                 <p
                   style={{
                     margin: 0,
                     fontSize: 'var(--text-sm)',
-                    color: 'var(--color-neutral-600)',
+                    color: 'var(--color-text-secondary)',
                   }}
                 >
                   {task.status === 'CREATED' &&
@@ -564,7 +591,7 @@ export default function SmeTaskDetail() {
                   {task.status === 'REFERENCE_SUBMITTED' &&
                     'References are locked while Admin reviews your submission.'}
                   {task.status === 'REFERENCE_APPROVED' &&
-                    'References approved! Admin will assign a Designer next.'}
+                    'References approved. Admin will assign a Designer next.'}
                   {task.status === 'DESIGN_IN_PROGRESS' &&
                     `${task.assignedDesigner?.name || 'Designer'} is working on the creative.`}
                   {task.status === 'DESIGN_SUBMITTED' &&
@@ -580,8 +607,8 @@ export default function SmeTaskDetail() {
               </section>
 
               <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                  Activity Timeline
+                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                  Activity timeline
                 </h2>
                 <HistoryTimeline history={task.history} />
               </section>
@@ -592,7 +619,7 @@ export default function SmeTaskDetail() {
 
       <Modal
         isOpen={isRejectOpen}
-        title="Reject Creative Submission"
+        title="Reject creative submission"
         onClose={() => !reviewing && setIsRejectOpen(false)}
       >
         <form
@@ -602,19 +629,22 @@ export default function SmeTaskDetail() {
         >
           {rejectFormError && (
             <div className="alert-error" role="alert">
-              {rejectFormError}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{rejectFormError}</span>
+              </div>
             </div>
           )}
 
           <div className="form-field">
             <label htmlFor="sme-reject-reason" className="form-label">
-              Rejection Reason (required)
+              Rejection reason (required)
             </label>
             <textarea
               id="sme-reject-reason"
               rows={4}
               className="form-input"
-              placeholder="Explain what the Designer should revise..."
+              placeholder="Explain what the Designer should revise"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               disabled={reviewing}
@@ -632,7 +662,7 @@ export default function SmeTaskDetail() {
               Cancel
             </button>
             <button type="submit" className="btn btn-danger" disabled={reviewing}>
-              {reviewing ? 'Rejecting...' : 'Confirm Reject'}
+              {reviewing ? 'Rejecting...' : 'Confirm reject'}
             </button>
           </div>
         </form>

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../components/AppLayout.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import TaskCard from '../../components/TaskCard.jsx';
 import { getTasksApi } from '../../api/tasksApi.js';
-import { useAuth } from '../../context/AuthContext.jsx';
 
 const NEEDS_ACTION_STATUSES = new Set(['CREATED', 'REFERENCE_REJECTED', 'DESIGN_SUBMITTED']);
 const IN_REVIEW_STATUSES = new Set([
@@ -15,7 +15,6 @@ const IN_REVIEW_STATUSES = new Set([
 ]);
 
 export default function SmeDashboard() {
-  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,20 +48,20 @@ export default function SmeDashboard() {
     return (
       <section style={{ display: 'grid', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>{heading}</h2>
-          <span className="badge badge-primary">{items.length}</span>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>{heading}</h2>
+          <span className="meta-stamp">{items.length}</span>
         </div>
         {items.length === 0 ? (
           <div
-            className="card"
-            style={{ fontSize: 'var(--text-sm)', color: 'var(--color-neutral-600)' }}
+            className="card card-compact"
+            style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}
           >
             {emptyNote}
           </div>
         ) : (
           <div className="cards-grid">
             {items.map((task) => (
-              <TaskCard key={task.id} task={task} detailBasePath="/sme/tasks" />
+              <TaskCard key={task.id || task._id} task={task} detailBasePath="/sme/tasks" />
             ))}
           </div>
         )}
@@ -72,18 +71,16 @@ export default function SmeDashboard() {
 
   return (
     <AppLayout
-      title="SME Workspace"
-      subtitle={`Signed in as ${user?.name} — add references, address feedback, and submit for Admin review.`}
+      title="SME workspace"
+      subtitle="Add references, address feedback, and review designer submissions"
     >
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '20px' }}>
-          {error}{' '}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={loadTasks}
-            style={{ marginLeft: '8px' }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={loadTasks}>
             Retry
           </button>
         </div>
@@ -92,7 +89,7 @@ export default function SmeDashboard() {
       {loading ? (
         <div className="cards-grid" aria-busy="true" aria-label="Loading tasks">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="card" style={{ display: 'grid', gap: '12px' }}>
+            <div key={n} className="card card-compact" style={{ display: 'grid', gap: '12px' }}>
               <div className="skeleton" style={{ height: '20px', width: '70%' }} />
               <div className="skeleton" style={{ height: '36px', width: '100%' }} />
               <div className="skeleton" style={{ height: '24px', width: '50%' }} />
@@ -101,7 +98,7 @@ export default function SmeDashboard() {
         </div>
       ) : tasks.length === 0 ? (
         <section className="card empty-state">
-          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 500 }}>
             No assigned tasks yet
           </h2>
           <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
@@ -111,16 +108,16 @@ export default function SmeDashboard() {
       ) : (
         <div style={{ display: 'grid', gap: '32px' }}>
           {renderSection(
-            'Needs Action',
+            'Needs action',
             groups.needsAction,
-            'No tasks waiting on your references or creative review right now.'
+            'No tasks waiting on your references or creative review'
           )}
           {renderSection(
-            'In Progress / Review',
+            'In progress / review',
             groups.inReview,
-            'No tasks currently with Admin or Designer.'
+            'No tasks currently with Admin or Designer'
           )}
-          {renderSection('Completed', groups.completed, 'No completed tasks yet.')}
+          {renderSection('Completed', groups.completed, 'No completed tasks yet')}
         </div>
       )}
     </AppLayout>

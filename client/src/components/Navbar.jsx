@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { getRoleHomePath } from '../utils/rolePaths.js';
+import { BrandMark, Icon } from './Icon.jsx';
 
 const ROLE_LABELS = {
   ADMIN: 'Admin',
@@ -10,9 +11,9 @@ const ROLE_LABELS = {
 };
 
 const ROLE_NAV_LINKS = {
-  ADMIN: [{ to: '/admin', label: 'Dashboard' }],
-  SME: [{ to: '/sme', label: 'My Tasks' }],
-  DES: [{ to: '/designer', label: 'My Tasks' }],
+  ADMIN: [{ to: '/admin', label: 'Dashboard', icon: 'layout' }],
+  SME: [{ to: '/sme', label: 'My tasks', icon: 'tasks' }],
+  DES: [{ to: '/designer', label: 'My tasks', icon: 'tasks' }],
 };
 
 export default function Navbar({ isOpen = false, onClose }) {
@@ -22,7 +23,7 @@ export default function Navbar({ isOpen = false, onClose }) {
 
   function handleLogout() {
     logout();
-    showToast('Signed out successfully.', 'info');
+    showToast('Signed out', 'info');
     navigate('/login', { replace: true });
   }
 
@@ -33,8 +34,8 @@ export default function Navbar({ isOpen = false, onClose }) {
     <>
       {isOpen && <div className="sidebar-backdrop" role="presentation" onClick={onClose} />}
       <aside className={`sidebar ${isOpen ? 'sidebar-open' : ''}`} aria-label="Sidebar">
-        <div className="sidebar-top">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div className="sidebar-header">
             <NavLink
               to={getRoleHomePath(user?.role)}
               onClick={onClose}
@@ -43,43 +44,27 @@ export default function Navbar({ isOpen = false, onClose }) {
                 alignItems: 'center',
                 gap: '10px',
                 fontWeight: 600,
-                fontSize: 'var(--text-lg)',
-                color: 'var(--color-neutral-900)',
+                fontSize: '16px',
+                letterSpacing: '-0.01em',
+                color: 'var(--color-text-primary)',
                 textDecoration: 'none',
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: '30px',
-                  height: '30px',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--color-primary)',
-                  color: '#ffffff',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 600,
-                }}
-              >
-                CF
-              </span>
-              CreativeFlow
+              <BrandMark size={28} />
+              <span>CreativeFlow</span>
             </NavLink>
 
             <button
               type="button"
-              className="btn btn-secondary btn-sm sidebar-close-btn"
+              className="btn btn-secondary btn-icon sidebar-close-btn"
               onClick={onClose}
               aria-label="Close navigation menu"
             >
-              ✕
+              <Icon name="close" size={16} />
             </button>
           </div>
 
-          <div style={{ marginTop: '12px' }}>
-            <span className="badge badge-primary">{roleLabel}</span>
-          </div>
+          <div className="sidebar-section-label">Workspace · {roleLabel}</div>
 
           <nav aria-label="Primary navigation" className="sidebar-nav">
             {navLinks.map((link) => (
@@ -92,19 +77,20 @@ export default function Navbar({ isOpen = false, onClose }) {
                   `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`
                 }
               >
-                {link.label}
+                <Icon name={link.icon} size={16} />
+                <span>{link.label}</span>
               </NavLink>
             ))}
           </nav>
         </div>
 
         <div className="sidebar-footer">
-          <div style={{ marginBottom: '12px' }}>
+          <div style={{ display: 'grid', gap: '2px', padding: '0 4px' }}>
             <div style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{user?.name}</div>
             <div
               style={{
                 fontSize: 'var(--text-xs)',
-                color: 'var(--color-neutral-600)',
+                color: 'var(--color-text-muted)',
                 wordBreak: 'break-all',
               }}
             >
@@ -115,10 +101,11 @@ export default function Navbar({ isOpen = false, onClose }) {
           <button
             type="button"
             className="btn btn-secondary"
-            style={{ width: '100%' }}
+            style={{ width: '100%', justifyContent: 'flex-start' }}
             onClick={handleLogout}
           >
-            Logout
+            <Icon name="logout" size={16} />
+            <span>Sign out</span>
           </button>
         </div>
       </aside>

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout.jsx';
 import CreativeList from '../../components/CreativeList.jsx';
 import HistoryTimeline from '../../components/HistoryTimeline.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import Modal from '../../components/Modal.jsx';
 import ReferenceList from '../../components/ReferenceList.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -65,7 +66,7 @@ export default function AdminTaskDetail() {
     try {
       const updated = await reviewReferencesApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      const msg = 'References approved. You can now assign a Designer.';
+      const msg = 'References approved. You can now assign a Designer';
       setSuccessMsg(msg);
       showToast(msg, 'success');
     } catch (err) {
@@ -84,7 +85,7 @@ export default function AdminTaskDetail() {
     try {
       const updated = await adminReviewCreativeApi(id, { decision: 'APPROVE' });
       setTask(updated);
-      const msg = 'Final creative approved — task marked as Completed.';
+      const msg = 'Final creative approved — task marked Completed';
       setSuccessMsg(msg);
       showToast(msg, 'success');
     } catch (err) {
@@ -100,7 +101,7 @@ export default function AdminTaskDetail() {
     event.preventDefault();
     setRejectFormError('');
     if (!rejectReason.trim()) {
-      setRejectFormError('Please provide a clear rejection reason.');
+      setRejectFormError('Provide a rejection reason before submitting.');
       return;
     }
 
@@ -124,8 +125,8 @@ export default function AdminTaskDetail() {
       setRejectReason('');
       const msg =
         rejectTarget === 'creative'
-          ? 'Creative rejected and sent back to the Designer.'
-          : 'References rejected and sent back to the SME.';
+          ? 'Creative rejected and returned to Designer'
+          : 'References rejected and returned to SME';
       setSuccessMsg(msg);
       showToast(msg, 'info');
     } catch (err) {
@@ -140,7 +141,7 @@ export default function AdminTaskDetail() {
   async function handleAssignDesigner(event) {
     event.preventDefault();
     if (!selectedDesigner) {
-      setActionError('Please select a Designer.');
+      setActionError('Select a Designer.');
       return;
     }
 
@@ -150,7 +151,7 @@ export default function AdminTaskDetail() {
     try {
       const updated = await assignDesignerApi(id, selectedDesigner);
       setTask(updated);
-      const msg = `Assigned ${updated.assignedDesigner?.name} — task is now Design In Progress.`;
+      const msg = `Assigned ${updated.assignedDesigner?.name} — task is now Design in progress`;
       setSuccessMsg(msg);
       showToast(msg, 'success');
     } catch (err) {
@@ -164,12 +165,22 @@ export default function AdminTaskDetail() {
 
   return (
     <AppLayout
-      title={task ? task.title : 'Task Detail'}
-      subtitle="Review references, assign designers, and give final creative sign-off."
+      title={task ? task.title : 'Task detail'}
+      subtitle="Review references, assign designers, and give final creative sign-off"
     >
-      <div style={{ marginBottom: '16px' }}>
-        <Link to="/admin" style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>
-          ← Back to Admin Dashboard
+      <div style={{ marginBottom: '20px' }}>
+        <Link
+          to="/admin"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: 'var(--text-sm)',
+            fontWeight: 500,
+          }}
+        >
+          <Icon name="arrowLeft" size={16} />
+          <span>Back to Admin dashboard</span>
         </Link>
       </div>
 
@@ -181,58 +192,81 @@ export default function AdminTaskDetail() {
         </div>
       ) : error ? (
         <div className="alert-error" role="alert">
-          {error}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </div>
         </div>
       ) : task ? (
         <>
           {task.status === 'REFERENCE_REJECTED' && task.referenceRejectionReason && (
             <div className="rejection-banner" role="alert">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                Reference Rejected — Awaiting SME Resubmission
-              </strong>
-              <span>{task.referenceRejectionReason}</span>
+              <Icon name="alert" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  Reference rejected — awaiting SME resubmission
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>{task.referenceRejectionReason}</span>
+              </div>
             </div>
           )}
 
           {task.status === 'DESIGN_REJECTED_BY_SME' && task.smeRejectionReason && (
             <div className="rejection-banner" role="alert">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                SME Rejected Creative — Awaiting Designer Rework
-              </strong>
-              <span>{task.smeRejectionReason}</span>
+              <Icon name="alert" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  SME rejected creative — awaiting Designer rework
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>{task.smeRejectionReason}</span>
+              </div>
             </div>
           )}
 
           {task.status === 'DESIGN_REJECTED_BY_ADMIN' && task.adminRejectionReason && (
             <div className="rejection-banner" role="alert">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                Admin Rejected Creative — Awaiting Designer Rework
-              </strong>
-              <span>{task.adminRejectionReason}</span>
+              <Icon name="alert" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  Admin rejected creative — awaiting Designer rework
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>{task.adminRejectionReason}</span>
+              </div>
             </div>
           )}
 
           {task.status === 'COMPLETED' && (
             <div className="completed-banner">
-              <strong style={{ display: 'block', marginBottom: '4px' }}>
-                ✓ Task Completed — Final Creative Approved
-              </strong>
-              <span>
-                Completed on{' '}
-                {task.completedAt ? new Date(task.completedAt).toLocaleString() : 'approval'}.
-              </span>
+              <Icon name="checkCircle" size={18} />
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontWeight: 500 }}>
+                  Task completed — final creative approved
+                </strong>
+                <span style={{ fontSize: 'var(--text-sm)' }}>
+                  Completed on{' '}
+                  <span className="mono-meta">
+                    {task.completedAt ? new Date(task.completedAt).toLocaleString() : 'approval'}
+                  </span>
+                </span>
+              </div>
             </div>
           )}
 
           {successMsg && (
             <div className="alert-success" style={{ marginBottom: '16px' }}>
-              {successMsg}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="checkCircle" size={16} />
+                <span>{successMsg}</span>
+              </div>
             </div>
           )}
 
           {actionError && (
             <div className="alert-error" role="alert" style={{ marginBottom: '16px' }}>
-              {actionError}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{actionError}</span>
+              </div>
             </div>
           )}
 
@@ -248,8 +282,8 @@ export default function AdminTaskDetail() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Brief & Ownership
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Brief &amp; ownership
                   </h2>
                   <StatusBadge status={task.status} />
                 </div>
@@ -262,47 +296,53 @@ export default function AdminTaskDetail() {
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                    gap: '12px',
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--color-neutral-200)',
+                    gap: '16px',
+                    paddingTop: '16px',
+                    borderTop: '1px solid var(--color-border)',
                     fontSize: 'var(--text-sm)',
                   }}
                 >
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-                      Created By
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                      Created by
                     </div>
                     <div style={{ fontWeight: 500 }}>{task.createdBy?.name || 'Admin'}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                       Assigned SME
                     </div>
                     <div style={{ fontWeight: 500 }}>{task.assignedSME?.name || 'Unassigned'}</div>
                   </div>
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                       Assigned Designer
                     </div>
                     <div style={{ fontWeight: 500 }}>
-                      {task.assignedDesigner?.name || 'Not assigned yet'}
+                      {task.assignedDesigner?.name || 'Unassigned'}
                     </div>
                   </div>
                 </div>
               </section>
 
               <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                  Submitted References ({task.references?.length || 0})
-                </h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Submitted references
+                  </h2>
+                  <span className="meta-stamp">{task.references?.length || 0}</span>
+                </div>
                 <ReferenceList references={task.references} />
               </section>
 
               {(task.creatives?.length > 0 || task.assignedDesigner) && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Creative Submissions ({task.creatives?.length || 0})
-                  </h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                      Creative submissions
+                    </h2>
+                    <span className="meta-stamp">{task.creatives?.length || 0}</span>
+                  </div>
                   <CreativeList
                     creatives={task.creatives}
                     isCompleted={task.status === 'COMPLETED'}
@@ -314,14 +354,14 @@ export default function AdminTaskDetail() {
             <aside style={{ display: 'grid', gap: '24px' }}>
               {isAdmin && task.status === 'REFERENCE_SUBMITTED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Review References
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Review references
                   </h2>
                   <p
                     style={{
                       margin: 0,
                       fontSize: 'var(--text-sm)',
-                      color: 'var(--color-neutral-600)',
+                      color: 'var(--color-text-secondary)',
                     }}
                   >
                     Approve these references to unlock Designer assignment, or reject with a reason.
@@ -333,7 +373,8 @@ export default function AdminTaskDetail() {
                       onClick={handleApproveReferences}
                       disabled={submitting}
                     >
-                      {submitting ? 'Saving...' : 'Approve References'}
+                      <Icon name="check" size={16} />
+                      <span>{submitting ? 'Saving...' : 'Approve references'}</span>
                     </button>
                     <button
                       type="button"
@@ -345,7 +386,8 @@ export default function AdminTaskDetail() {
                       }}
                       disabled={submitting}
                     >
-                      Reject with Reason
+                      <Icon name="xCircle" size={16} />
+                      <span>Reject with reason</span>
                     </button>
                   </div>
                 </section>
@@ -353,13 +395,13 @@ export default function AdminTaskDetail() {
 
               {isAdmin && task.status === 'REFERENCE_APPROVED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
                     Assign Designer
                   </h2>
-                  <form onSubmit={handleAssignDesigner} style={{ display: 'grid', gap: '12px' }}>
+                  <form onSubmit={handleAssignDesigner} style={{ display: 'grid', gap: '16px' }}>
                     <div className="form-field">
                       <label htmlFor="assign-designer-select" className="form-label">
-                        Select Designer
+                        Designer
                       </label>
                       <select
                         id="assign-designer-select"
@@ -381,7 +423,7 @@ export default function AdminTaskDetail() {
                     </div>
                     <button
                       type="submit"
-                      className="btn btn-primary"
+                      className="btn btn-accent"
                       disabled={submitting || designers.length === 0}
                     >
                       {submitting ? 'Assigning...' : 'Assign Designer'}
@@ -392,18 +434,18 @@ export default function AdminTaskDetail() {
 
               {isAdmin && task.status === 'SME_APPROVED' && (
                 <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Final Approval Review
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Final approval review
                   </h2>
                   <p
                     style={{
                       margin: 0,
                       fontSize: 'var(--text-sm)',
-                      color: 'var(--color-neutral-600)',
+                      color: 'var(--color-text-secondary)',
                     }}
                   >
                     {task.assignedSME?.name || 'SME'} approved the latest creative. Approve to mark
-                    this task Completed, or reject back to the Designer with feedback.
+                    this task completed, or reject back to the Designer with feedback.
                   </p>
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     <button
@@ -412,7 +454,8 @@ export default function AdminTaskDetail() {
                       onClick={handleApproveCreative}
                       disabled={submitting}
                     >
-                      {submitting ? 'Completing...' : 'Approve & Complete'}
+                      <Icon name="check" size={16} />
+                      <span>{submitting ? 'Completing...' : 'Approve & complete'}</span>
                     </button>
                     <button
                       type="button"
@@ -424,7 +467,8 @@ export default function AdminTaskDetail() {
                       }}
                       disabled={submitting}
                     >
-                      Reject with Reason
+                      <Icon name="xCircle" size={16} />
+                      <span>Reject with reason</span>
                     </button>
                   </div>
                 </section>
@@ -433,15 +477,15 @@ export default function AdminTaskDetail() {
               {!['REFERENCE_SUBMITTED', 'REFERENCE_APPROVED', 'SME_APPROVED'].includes(
                 task.status
               ) && (
-                <section className="card">
-                  <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                    Current Stage
+                <section className="card" style={{ display: 'grid', gap: '8px' }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                    Current stage
                   </h2>
                   <p
                     style={{
                       margin: 0,
                       fontSize: 'var(--text-sm)',
-                      color: 'var(--color-neutral-600)',
+                      color: 'var(--color-text-secondary)',
                     }}
                   >
                     {task.status === 'CREATED' &&
@@ -451,7 +495,7 @@ export default function AdminTaskDetail() {
                     {task.status === 'DESIGN_IN_PROGRESS' &&
                       `Assigned to ${task.assignedDesigner?.name || 'Designer'} for creative production.`}
                     {task.status === 'DESIGN_SUBMITTED' &&
-                      `Waiting on ${task.assignedSME?.name || 'SME'} to review the Designer's creative.`}
+                      `Waiting on ${task.assignedSME?.name || 'SME'} to review the creative.`}
                     {task.status === 'DESIGN_REJECTED_BY_SME' &&
                       `Waiting on ${task.assignedDesigner?.name || 'Designer'} to address SME feedback.`}
                     {task.status === 'DESIGN_REJECTED_BY_ADMIN' &&
@@ -463,8 +507,8 @@ export default function AdminTaskDetail() {
               )}
 
               <section className="card" style={{ display: 'grid', gap: '16px' }}>
-                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>
-                  Activity Timeline
+                <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>
+                  Activity timeline
                 </h2>
                 <HistoryTimeline history={task.history} />
               </section>
@@ -475,25 +519,28 @@ export default function AdminTaskDetail() {
 
       <Modal
         isOpen={Boolean(rejectTarget)}
-        title={rejectTarget === 'creative' ? 'Reject Creative (Final Review)' : 'Reject References'}
+        title={rejectTarget === 'creative' ? 'Reject creative (final review)' : 'Reject references'}
         onClose={() => !submitting && setRejectTarget(null)}
       >
         <form onSubmit={handleRejectSubmit} noValidate style={{ display: 'grid', gap: '16px' }}>
           {rejectFormError && (
             <div className="alert-error" role="alert">
-              {rejectFormError}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{rejectFormError}</span>
+              </div>
             </div>
           )}
 
           <div className="form-field">
             <label htmlFor="reject-reason" className="form-label">
-              Rejection Reason (required)
+              Rejection reason (required)
             </label>
             <textarea
               id="reject-reason"
               rows={4}
               className="form-input"
-              placeholder="Explain what needs to be changed or added..."
+              placeholder="Explain what needs to be changed or added"
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               disabled={submitting}
@@ -511,7 +558,7 @@ export default function AdminTaskDetail() {
               Cancel
             </button>
             <button type="submit" className="btn btn-danger" disabled={submitting}>
-              {submitting ? 'Rejecting...' : 'Confirm Reject'}
+              {submitting ? 'Rejecting...' : 'Confirm reject'}
             </button>
           </div>
         </form>

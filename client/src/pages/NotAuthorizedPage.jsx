@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Icon } from '../components/Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getRoleHomePath } from '../utils/rolePaths.js';
 
@@ -8,24 +9,33 @@ export default function NotAuthorizedPage() {
 
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px' }}>
-      <section className="card" style={{ maxWidth: '460px', width: '100%', textAlign: 'center' }}>
-        <span className="badge badge-danger" style={{ marginBottom: '12px' }}>
-          403 · Not Authorized
+      <section
+        className="card"
+        style={{
+          maxWidth: '440px',
+          width: '100%',
+          padding: '32px',
+          display: 'grid',
+          gap: '16px',
+          justifyItems: 'start',
+        }}
+      >
+        <span className="badge badge-danger">
+          <Icon name="xCircle" size={14} />
+          <span className="mono-meta">403</span>
+          <span>Not authorized</span>
         </span>
-        <h1 style={{ margin: '0 0 8px', fontSize: 'var(--text-xl)', fontWeight: 600 }}>
-          Access Denied
-        </h1>
-        <p
-          style={{
-            margin: '0 0 20px',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--color-neutral-600)',
-          }}
-        >
-          Your current role ({user?.role || 'Guest'}) does not have permission to view this page.
-        </p>
+        <div style={{ display: 'grid', gap: '8px' }}>
+          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 500, letterSpacing: '-0.02em' }}>
+            Access denied
+          </h1>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+            Your current role ({user?.role || 'Guest'}) does not have permission to view this page.
+          </p>
+        </div>
         <Link to={homePath} className="btn btn-primary">
-          Go to My Workspace
+          <Icon name="arrowLeft" size={16} />
+          <span>Go to my workspace</span>
         </Link>
       </section>
     </main>

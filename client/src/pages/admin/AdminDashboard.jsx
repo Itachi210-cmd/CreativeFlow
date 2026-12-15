@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '../../components/AppLayout.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import Modal from '../../components/Modal.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { createTaskApi, getTasksApi } from '../../api/tasksApi.js';
@@ -10,14 +11,14 @@ import { useToast } from '../../context/ToastContext.jsx';
 const STATUS_FILTERS = [
   { value: '', label: 'All statuses' },
   { value: 'CREATED', label: 'Created' },
-  { value: 'REFERENCE_SUBMITTED', label: 'Reference Submitted' },
-  { value: 'REFERENCE_REJECTED', label: 'Reference Rejected' },
-  { value: 'REFERENCE_APPROVED', label: 'Reference Approved' },
-  { value: 'DESIGN_IN_PROGRESS', label: 'Design In Progress' },
-  { value: 'DESIGN_SUBMITTED', label: 'Design Submitted' },
-  { value: 'DESIGN_REJECTED_BY_SME', label: 'Design Rejected (SME)' },
-  { value: 'SME_APPROVED', label: 'Pending Final Review (SME Approved)' },
-  { value: 'DESIGN_REJECTED_BY_ADMIN', label: 'Design Rejected (Admin)' },
+  { value: 'REFERENCE_SUBMITTED', label: 'Reference submitted' },
+  { value: 'REFERENCE_REJECTED', label: 'Reference rejected' },
+  { value: 'REFERENCE_APPROVED', label: 'Reference approved' },
+  { value: 'DESIGN_IN_PROGRESS', label: 'Design in progress' },
+  { value: 'DESIGN_SUBMITTED', label: 'Design submitted' },
+  { value: 'DESIGN_REJECTED_BY_SME', label: 'Design rejected (SME)' },
+  { value: 'SME_APPROVED', label: 'Pending final review (SME approved)' },
+  { value: 'DESIGN_REJECTED_BY_ADMIN', label: 'Design rejected (Admin)' },
   { value: 'COMPLETED', label: 'Completed' },
 ];
 
@@ -96,8 +97,8 @@ export default function AdminDashboard() {
       });
       setTasks((prev) => [created, ...prev]);
       setIsCreateOpen(false);
-      setSuccessMsg(`Created task "${created.title}".`);
-      showToast(`Created task "${created.title}".`, 'success');
+      setSuccessMsg(`Created task "${created.title}"`);
+      showToast(`Created task "${created.title}"`, 'success');
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to create task.';
       setCreateError(msg);
@@ -109,58 +110,78 @@ export default function AdminDashboard() {
 
   return (
     <AppLayout
-      title="Admin Dashboard"
-      subtitle="Create creative tasks, review SME references, and assign designers."
+      title="Admin dashboard"
+      subtitle="Create campaign tasks, review SME references, and approve final creative deliverables"
     >
       <div className="summary-grid">
-        <div className="card">
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-            Total Tasks
+        <div className="card card-compact">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+            Total tasks
           </div>
-          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, marginTop: '4px' }}>
+          <div
+            className="tabular-nums"
+            style={{
+              fontSize: 'var(--text-xl)',
+              fontWeight: 500,
+              marginTop: '8px',
+              lineHeight: 1.1,
+            }}
+          >
             {counts.total}
           </div>
         </div>
-        <div className="card">
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-            Pending Reference Review
+
+        <div className="card card-compact">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+            Pending reference review
           </div>
           <div
+            className="tabular-nums"
             style={{
-              fontSize: 'var(--text-2xl)',
-              fontWeight: 600,
-              marginTop: '4px',
-              color: 'var(--color-warning)',
+              fontSize: 'var(--text-xl)',
+              fontWeight: 500,
+              marginTop: '8px',
+              lineHeight: 1.1,
+              color:
+                counts.pendingRefReview > 0 ? 'var(--color-primary)' : 'var(--color-text-primary)',
             }}
           >
             {counts.pendingRefReview}
           </div>
         </div>
-        <div className="card">
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
-            Pending Final Review
+
+        <div className="card card-compact">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+            Pending final review
           </div>
           <div
+            className="tabular-nums"
             style={{
-              fontSize: 'var(--text-2xl)',
-              fontWeight: 600,
-              marginTop: '4px',
-              color: 'var(--color-primary)',
+              fontSize: 'var(--text-xl)',
+              fontWeight: 500,
+              marginTop: '8px',
+              lineHeight: 1.1,
+              color:
+                counts.pendingFinalReview > 0
+                  ? 'var(--color-primary)'
+                  : 'var(--color-text-primary)',
             }}
           >
             {counts.pendingFinalReview}
           </div>
         </div>
-        <div className="card">
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+
+        <div className="card card-compact">
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
             Completed
           </div>
           <div
+            className="tabular-nums"
             style={{
-              fontSize: 'var(--text-2xl)',
-              fontWeight: 600,
-              marginTop: '4px',
-              color: 'var(--color-success)',
+              fontSize: 'var(--text-xl)',
+              fontWeight: 500,
+              marginTop: '8px',
+              lineHeight: 1.1,
             }}
           >
             {counts.completed}
@@ -170,19 +191,20 @@ export default function AdminDashboard() {
 
       {successMsg && (
         <div className="alert-success" style={{ marginBottom: '16px' }}>
-          {successMsg}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="checkCircle" size={16} />
+            <span>{successMsg}</span>
+          </div>
         </div>
       )}
 
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '16px' }}>
-          {error}{' '}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={loadData}
-            style={{ marginLeft: '8px' }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={loadData}>
             Retry
           </button>
         </div>
@@ -194,18 +216,18 @@ export default function AdminDashboard() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
-          marginBottom: '20px',
+          marginBottom: '16px',
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <label htmlFor="admin-status-filter" className="form-label">
-            Filter:
+            Status
           </label>
           <select
             id="admin-status-filter"
             className="form-input"
-            style={{ width: 'auto', minWidth: '200px' }}
+            style={{ width: 'auto', minWidth: '220px' }}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -217,15 +239,16 @@ export default function AdminDashboard() {
           </select>
         </div>
 
-        <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-          + Create Task
+        <button type="button" className="btn btn-accent" onClick={openCreateModal}>
+          <Icon name="plus" size={16} />
+          <span>Create task</span>
         </button>
       </div>
 
       {loading ? (
         <div className="cards-grid" aria-busy="true" aria-label="Loading tasks">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="card" style={{ display: 'grid', gap: '12px' }}>
+            <div key={n} className="card card-compact" style={{ display: 'grid', gap: '12px' }}>
               <div className="skeleton" style={{ height: '20px', width: '70%' }} />
               <div className="skeleton" style={{ height: '36px', width: '100%' }} />
               <div className="skeleton" style={{ height: '24px', width: '50%' }} />
@@ -234,17 +257,18 @@ export default function AdminDashboard() {
         </div>
       ) : filteredTasks.length === 0 ? (
         <section className="card empty-state">
-          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 500 }}>
             {statusFilter ? 'No tasks match this status' : 'No creative tasks yet'}
           </h2>
           <p style={{ margin: '0 0 16px', fontSize: 'var(--text-sm)' }}>
             {statusFilter
-              ? 'Try clearing the status filter to see all tasks.'
-              : 'Create a task and assign it to an SME to kick off reference gathering.'}
+              ? 'Clear the status filter to see all campaign tasks'
+              : 'Create a task and assign it to an SME to start reference curation'}
           </p>
           {!statusFilter && (
-            <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-              + Create First Task
+            <button type="button" className="btn btn-accent" onClick={openCreateModal}>
+              <Icon name="plus" size={16} />
+              <span>Create first task</span>
             </button>
           )}
         </section>
@@ -268,20 +292,24 @@ export default function AdminDashboard() {
                 const creativeCount = task.creatives?.length || 0;
                 return (
                   <tr key={taskId}>
-                    <td data-label="Task" style={{ fontWeight: 600 }}>
+                    <td data-label="Task" style={{ fontWeight: 500 }}>
                       {task.title}
                     </td>
                     <td data-label="Status">
                       <StatusBadge status={task.status} />
                     </td>
                     <td data-label="SME">{task.assignedSME?.name || 'Unassigned'}</td>
-                    <td data-label="Designer">{task.assignedDesigner?.name || 'Not assigned'}</td>
+                    <td data-label="Designer">{task.assignedDesigner?.name || 'Unassigned'}</td>
                     <td data-label="Assets">
-                      {refCount} refs{creativeCount > 0 ? ` · v${creativeCount}` : ''}
+                      <span className="mono-meta" style={{ fontSize: 'var(--text-xs)' }}>
+                        {refCount} {refCount === 1 ? 'ref' : 'refs'}
+                        {creativeCount > 0 ? ` · v${creativeCount}` : ''}
+                      </span>
                     </td>
                     <td data-label="Action">
                       <Link to={`/admin/tasks/${taskId}`} className="btn btn-secondary btn-sm">
-                        Open Task →
+                        <span>Open task</span>
+                        <Icon name="arrowRight" size={14} />
                       </Link>
                     </td>
                   </tr>
@@ -294,25 +322,28 @@ export default function AdminDashboard() {
 
       <Modal
         isOpen={isCreateOpen}
-        title="Create Creative Task"
+        title="Create creative task"
         onClose={() => !creating && setIsCreateOpen(false)}
       >
         <form onSubmit={handleCreateSubmit} noValidate style={{ display: 'grid', gap: '16px' }}>
           {createError && (
             <div className="alert-error" role="alert">
-              {createError}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Icon name="alert" size={16} />
+                <span>{createError}</span>
+              </div>
             </div>
           )}
 
           <div className="form-field">
             <label htmlFor="task-title" className="form-label">
-              Task Title
+              Task title
             </label>
             <input
               id="task-title"
               type="text"
               className="form-input"
-              placeholder="e.g., Q4 Product Launch Carousel"
+              placeholder="Campaign title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={creating}
@@ -322,13 +353,13 @@ export default function AdminDashboard() {
 
           <div className="form-field">
             <label htmlFor="task-description" className="form-label">
-              Brief & Description
+              Brief and description
             </label>
             <textarea
               id="task-description"
               rows={4}
               className="form-input"
-              placeholder="Describe the campaign goal, platform format, and key message..."
+              placeholder="Campaign goal, channel format, and key message"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={creating}
@@ -373,10 +404,10 @@ export default function AdminDashboard() {
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-accent"
               disabled={creating || smes.length === 0}
             >
-              {creating ? 'Creating...' : 'Create Task'}
+              {creating ? 'Creating...' : 'Create task'}
             </button>
           </div>
         </form>

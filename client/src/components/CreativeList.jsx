@@ -1,15 +1,17 @@
-const CREATIVE_TYPE_BADGES = {
-  image: { label: 'Image', icon: '🖼', className: 'badge-info' },
-  video: { label: 'Video', icon: '🎬', className: 'badge-warning' },
-  pdf: { label: 'PDF', icon: '📄', className: 'badge-danger' },
-  link: { label: 'Link', icon: '🔗', className: 'badge-primary' },
+import { Icon } from './Icon.jsx';
+
+const CREATIVE_TYPE_META = {
+  image: { label: 'Image', icon: 'image' },
+  video: { label: 'Video', icon: 'video' },
+  pdf: { label: 'PDF', icon: 'file' },
+  link: { label: 'Link', icon: 'link' },
 };
 
 export default function CreativeList({ creatives = [], isCompleted = false }) {
   if (creatives.length === 0) {
     return (
-      <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-600)' }}>
-        No creatives submitted yet.
+      <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
+        No creatives submitted yet
       </p>
     );
   }
@@ -19,22 +21,31 @@ export default function CreativeList({ creatives = [], isCompleted = false }) {
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '12px' }}>
       {ordered.map((item, idx) => {
-        const meta = CREATIVE_TYPE_BADGES[item.type] || CREATIVE_TYPE_BADGES.link;
+        const meta = CREATIVE_TYPE_META[item.type] || CREATIVE_TYPE_META.link;
         const isLatest = idx === 0;
         const isFinalApproved = isCompleted && isLatest;
+        const versionNum = item.version || ordered.length - idx;
 
         return (
           <li
             key={`${item.version}-${item.url}-${idx}`}
             style={{
-              border: isFinalApproved
-                ? '2px solid var(--color-success)'
+              border: '1px solid',
+              borderColor: isFinalApproved
+                ? 'var(--color-success-border)'
                 : isLatest
-                  ? '1px solid var(--color-primary)'
-                  : '1px solid var(--color-neutral-200)',
-              backgroundColor: isFinalApproved ? 'var(--color-success-light)' : 'transparent',
+                  ? 'var(--color-border-strong)'
+                  : 'var(--color-border)',
+              borderLeft: isFinalApproved
+                ? '3px solid var(--color-success)'
+                : isLatest
+                  ? '3px solid var(--color-primary)'
+                  : '1px solid var(--color-border)',
+              backgroundColor: isFinalApproved
+                ? 'var(--color-success-light)'
+                : 'var(--color-surface)',
               borderRadius: 'var(--radius-md)',
-              padding: '14px 16px',
+              padding: '16px',
               display: 'grid',
               gap: '8px',
             }}
@@ -49,19 +60,25 @@ export default function CreativeList({ creatives = [], isCompleted = false }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span className="badge badge-primary">v{item.version || ordered.length - idx}</span>
-                <span className={`badge ${meta.className}`}>
-                  <span aria-hidden="true">{meta.icon}</span>
-                  {meta.label}
+                <span className="meta-stamp">v{versionNum}</span>
+                <span className="badge badge-neutral">
+                  <Icon name={meta.icon} size={14} />
+                  <span>{meta.label}</span>
                 </span>
                 {isFinalApproved ? (
-                  <span className="badge badge-success">✓ Final Approved Creative</span>
+                  <span className="badge badge-success">
+                    <Icon name="check" size={14} />
+                    <span>Final approved</span>
+                  </span>
                 ) : isLatest ? (
-                  <span className="badge badge-info">Latest</span>
+                  <span className="badge badge-primary">Latest</span>
                 ) : null}
               </div>
               {item.submittedAt && (
-                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-600)' }}>
+                <span
+                  className="mono-meta"
+                  style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}
+                >
                   {new Date(item.submittedAt).toLocaleString()}
                 </span>
               )}
@@ -72,12 +89,16 @@ export default function CreativeList({ creatives = [], isCompleted = false }) {
               target="_blank"
               rel="noopener noreferrer"
               style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
                 fontSize: 'var(--text-sm)',
                 fontWeight: 500,
                 wordBreak: 'break-all',
               }}
             >
-              {item.url}
+              <span>{item.url}</span>
+              <Icon name="external" size={14} />
             </a>
 
             {item.note && (
@@ -85,7 +106,7 @@ export default function CreativeList({ creatives = [], isCompleted = false }) {
                 style={{
                   margin: 0,
                   fontSize: 'var(--text-xs)',
-                  color: 'var(--color-neutral-600)',
+                  color: 'var(--color-text-secondary)',
                 }}
               >
                 {item.note}

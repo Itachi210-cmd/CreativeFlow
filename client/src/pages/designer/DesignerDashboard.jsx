@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../components/AppLayout.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import TaskCard from '../../components/TaskCard.jsx';
 import { getTasksApi } from '../../api/tasksApi.js';
-import { useAuth } from '../../context/AuthContext.jsx';
 
 const NEEDS_ACTION_STATUSES = new Set([
   'DESIGN_IN_PROGRESS',
@@ -12,7 +12,6 @@ const NEEDS_ACTION_STATUSES = new Set([
 const IN_REVIEW_STATUSES = new Set(['DESIGN_SUBMITTED', 'SME_APPROVED']);
 
 export default function DesignerDashboard() {
-  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,20 +45,20 @@ export default function DesignerDashboard() {
     return (
       <section style={{ display: 'grid', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 600 }}>{heading}</h2>
-          <span className="badge badge-primary">{items.length}</span>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-lg)', fontWeight: 500 }}>{heading}</h2>
+          <span className="meta-stamp">{items.length}</span>
         </div>
         {items.length === 0 ? (
           <div
-            className="card"
-            style={{ fontSize: 'var(--text-sm)', color: 'var(--color-neutral-600)' }}
+            className="card card-compact"
+            style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}
           >
             {emptyNote}
           </div>
         ) : (
           <div className="cards-grid">
             {items.map((task) => (
-              <TaskCard key={task.id} task={task} detailBasePath="/designer/tasks" />
+              <TaskCard key={task.id || task._id} task={task} detailBasePath="/designer/tasks" />
             ))}
           </div>
         )}
@@ -69,18 +68,16 @@ export default function DesignerDashboard() {
 
   return (
     <AppLayout
-      title="Designer Studio"
-      subtitle={`Signed in as ${user?.name} — view approved references, submit creatives, and address feedback.`}
+      title="Designer studio"
+      subtitle="Review approved references, upload creative versions, and track feedback"
     >
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: '20px' }}>
-          {error}{' '}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={loadTasks}
-            style={{ marginLeft: '8px' }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={loadTasks}>
             Retry
           </button>
         </div>
@@ -89,7 +86,7 @@ export default function DesignerDashboard() {
       {loading ? (
         <div className="cards-grid" aria-busy="true" aria-label="Loading tasks">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="card" style={{ display: 'grid', gap: '12px' }}>
+            <div key={n} className="card card-compact" style={{ display: 'grid', gap: '12px' }}>
               <div className="skeleton" style={{ height: '20px', width: '70%' }} />
               <div className="skeleton" style={{ height: '36px', width: '100%' }} />
               <div className="skeleton" style={{ height: '24px', width: '50%' }} />
@@ -98,7 +95,7 @@ export default function DesignerDashboard() {
         </div>
       ) : tasks.length === 0 ? (
         <section className="card empty-state">
-          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 600 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 'var(--text-lg)', fontWeight: 500 }}>
             No creative assignments yet
           </h2>
           <p style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
@@ -108,16 +105,16 @@ export default function DesignerDashboard() {
       ) : (
         <div style={{ display: 'grid', gap: '32px' }}>
           {renderSection(
-            'Needs Action',
+            'Needs action',
             groups.needsAction,
-            'No tasks awaiting creative submission or rework.'
+            'No tasks awaiting creative submission or rework'
           )}
           {renderSection(
-            'In Review',
+            'In review',
             groups.inReview,
-            'No creatives currently under SME or Admin review.'
+            'No creatives currently under SME or Admin review'
           )}
-          {renderSection('Completed', groups.completed, 'No completed tasks yet.')}
+          {renderSection('Completed', groups.completed, 'No completed tasks yet')}
         </div>
       )}
     </AppLayout>
