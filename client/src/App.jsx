@@ -1,0 +1,52 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { getRoleHomePath } from './utils/rolePaths.js';
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import RoleRoute from './routes/RoleRoute.jsx';
+import LoginPage from './pages/auth/LoginPage.jsx';
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import SmeDashboard from './pages/sme/SmeDashboard.jsx';
+import DesignerDashboard from './pages/designer/DesignerDashboard.jsx';
+
+function RootRedirect() {
+  const { isAuthenticated, user, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
+
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Navigate to={getRoleHomePath(user.role)} replace />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="/login" element={<LoginPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<RoleRoute allowedRoles={['ADMIN']} />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+            </Route>
+
+            <Route element={<RoleRoute allowedRoles={['SME']} />}>
+              <Route path="/sme" element={<SmeDashboard />} />
+            </Route>
+
+            <Route element={<RoleRoute allowedRoles={['DES']} />}>
+              <Route path="/designer" element={<DesignerDashboard />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<RootRedirect />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

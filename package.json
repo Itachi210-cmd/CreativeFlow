@@ -1,0 +1,19 @@
+{
+  "name": "creativeflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CreativeFlow - Social Media Creative Workflow Platform",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"server/**/*.js\"",
+    "format:check": "prettier --check \"client/src/**/*.{js,jsx,css}\" \"server/**/*.js\"",
+    "seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  }
+}
